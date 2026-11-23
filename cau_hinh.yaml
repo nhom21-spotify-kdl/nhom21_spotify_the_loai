@@ -1,0 +1,37 @@
+du_an:
+  nhom: "21"
+  thanh_vien: ["25280029", "25280080", "25280089", "25280092"]
+  cau_hoi: "Trong giai doan 1970-2020, nhom the loai am nhac nao dat diem pho bien trung vi cao nhat, chenh lech bao nhieu diem so voi nhom thap nhat, va thoi luong trung vi (phut) cua hai nhom nay thay doi bao nhieu phan tram giua thap nien 1970 (1970-1979) voi giai doan 2010-2020?"
+  seed: 42
+
+duong_dan:
+  tracks_tho: "data/raw/tracks.csv"
+  artists_tho: "data/raw/artists.csv"
+  du_lieu_trung_gian: "data/interim/tracks_artists_merged.csv"
+  du_lieu_sach: "data/processed/spotify_sach.csv"
+  thu_muc_hinh: "ket_qua/hinh"
+  thu_muc_bang: "ket_qua/bang"
+  tom_tat_json: "ket_qua/tom_tat.json"
+  nhat_ky_log: "ket_qua/nhat_ky.log"
+
+loc_thoi_gian:
+  nam_bat_dau: 1970
+  nam_ket_thuc: 2020
+  moc_qua_khu: [1970, 1979]
+  moc_hien_tai: [2010, 2020]
+
+cot_bat_buoc:
+  tracks: ["id", "name", "release_date", "id_artists", "popularity", "duration_ms"]
+  artists: ["id", "name", "followers", "popularity", "genres"]
+
+quy_tac_hop_nhat:
+  cach_lay_nghe_si: "nghe_si_dau_tien" # Lay ID nghe si chinh dau tien trong danh sach id_artists
+  nhan_mac_dinh_thieu_the_loai: "Khac"
+
+nhom_the_loai:
+  Pop: ["pop"]
+  Rock: ["rock", "metal", "punk", "grunge"]
+  Hip-Hop/Rap: ["hip hop", "rap", "trap"]
+  Electronic/Dance: ["edm", "electronic", "house", "techno", "trance", "dance"]
+  Jazz/Blues: ["jazz", "blues", "soul", "funk"]
+  Classical/Soundtrack: ["classical", "soundtrack", "orchestra", "opera"]
