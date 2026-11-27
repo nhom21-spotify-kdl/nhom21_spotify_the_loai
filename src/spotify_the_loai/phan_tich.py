@@ -1,7 +1,3 @@
-from __future__ import annotations
-
-from typing import Any
-
 import numpy as np
 import pandas as pd
 
@@ -17,7 +13,7 @@ class ThieuCotPhanTichError(LoiPhanTichDuLieu):
 class BoPhanTichTheLoai:
     """Phan tich do pho bien trung vi va bien dong thoi luong theo nhom the loai."""
 
-    def __init__(self, df_sach: pd.DataFrame, cau_hinh: dict[str, Any]) -> None:
+    def __init__(self, df_sach, cau_hinh) -> None:
         """Khoi tao bo phan tich voi ban sao du lieu sach va tu dien cau hinh.
         Tham so:
             df_sach: bang du lieu da lam sach.
@@ -45,7 +41,7 @@ class BoPhanTichTheLoai:
         self.cau_hinh = cau_hinh
         self._ket_qua: dict[str, object] | None = None
 
-    def _loc_va_quy_goi_thoi_luong(self) -> pd.DataFrame:
+    def _loc_va_quy_doi_thoi_luong(self) -> pd.DataFrame:
         """Quy doi duration_ms sang phut bang Numpy va loc theo cau hinh.
         Tra ve:
             Bang du lieu da quy foi thoi luong phut va loc theo nam/nhom.
@@ -73,3 +69,104 @@ class BoPhanTichTheLoai:
                 "Khong con ban ghi hop le sau khi loc giai doan va nhom the loai"
             )
         return df_ket_qua
+
+    def tinh_thong_ke_the_loai(self) -> pd.DataFrame:
+        """Tinh trung vi do pho bien va thoi luong phut theo tung nhom the loai.
+        Tra ve:
+            Bang tong hop gom ten the loai, so bai hat, trung vi do pho bien va thoi luong.
+        """
+        df_hop_le = self._loc_va_quy_doi_thoi_luong()
+        bang_tong_hop = (
+            df_hop_le.groupby("the_loai_chinh", as_index=False)
+            .agg(
+                so_bai_hat=("popularity", "count"),
+                trung_vi_do_pho_bien=("popularity", "median"),
+                trung_vi_thoi_luong_phut=("thoi_luong_phut", "median"),
+            )
+            .sort_values(by="trung_vi_do_pho_bien", ascending=False)
+            .reset_index(drop=True)
+        )
+        return bang_tong_hop
+
+    def tinh_bien_dong_hai_moc(self) -> pd.DataFrame:
+        """Tinh ty le phan tram thay doi thoi luong trung vi giua hai moc nam cau hinh.
+
+        Tra ve:
+            Bang so sanh thoi luong trung vi tai moc dau, moc cuoi va phan tram thay doi.
+
+        Ngoai le:
+            LoiPhanTichDuLieu: khi cau hinh thieu moc nam hoac khong co du lieu o hai moc.
+        """
+        loc_tg = self.cau_hinh["loc_thoi_gian"]
+        nam_dau = int(loc_tg["nam_bat_dau"])
+        nam_cuoi = int(loc_tg["nam_ket_thuc"])
+
+        df_hop_le = self._loc_va_quy_doi_thoi_luong()
+        df_dau = df_hop_le[df_hop_le["nam_phat_hanh"] == nam_dau]
+        df_cuoi = df_hop_le[df_hop_le["nam_phat_hanh"] == nam_cuoi]
+
+        if df_dau.empty or df_cuoi.empty:
+            raise LoiPhanTichDuLieu(
+                f"Khong du du lieu tai hai moc nam {nam_dau} va {nam_cuoi}."
+            )
+
+        tv_dau = df_dau.groupby("the_loai_chinh")["thoi_luong_phut"].median()
+        tv_cuoi = df_cuoi.groupby("the_loai_chinh")["thoi_luong_phut"].median()
+
+        bang_so_sanh = pd.DataFrame(
+            {
+                f"thoi_luong_{nam_dau}": tv_dau,
+                f"thoi_luong_{nam_cuoi}": tv_cuoi,
+            }
+        ).dropna()
+
+        if bang_so_sanh.empty:
+            raise LoiPhanTichDuLieu(
+                "Khong co nhom the loai nao xuat hien o ca hai moc nam de so sanh."
+            )
+
+        gia_tri_dau = bang_so_sanh[f"thoi_luong_{nam_dau}"].to_numpy(dtype=np.float64)
+        gia_tri_cuoi = bang_so_sanh[f"thoi_luong_{nam_cuoi}"].to_numpy(dtype=np.float64)
+        bang_so_sanh["phan_tram_thay_doi"] = np.where(
+            gia_tri_dau != 0,
+            ((gia_tri_cuoi - gia_tri_dau) / gia_tri_dau) * 100.0,
+            np.nan,
+        )
+
+        return bang_so_sanh.reset_index()
+
+    def phan_tich_tong_hop(self) -> dict[str, object]:
+        """Chay toan bo phan tich va luu ket qua tom tat vao bo nho dem.
+        Tra ve:
+            Tu dien chua bang tong hop, chenh lech pho bien va bang bien dong thoi luong.
+        """
+        bang_the_loai = self.tinh_thong_ke_the_loai()
+        bang_bien_dong = self.tinh_bien_dong_hai_moc()
+
+        nhom_cao_nhat = str(bang_the_loai.loc[0, "the_loai_chinh"])
+        diem_cao_nhat = float(bang_the_loai.loc[0, "trung_vi_do_pho_bien"])
+
+        vi_tri_cuoi = len(bang_the_loai) - 1
+        nhom_thap_nhat = str(bang_the_loai.loc[vi_tri_cuoi, "the_loai_chinh"])
+        diem_thap_nhat = float(bang_the_loai.loc[vi_tri_cuoi, "trung_vi_do_pho_bien"])
+
+        chenh_lech = diem_cao_nhat - diem_thap_nhat
+
+        self._ket_qua = {
+            "bang_the_loai": bang_the_loai,
+            "bang_bien_dong": bang_bien_dong,
+            "nhom_pho_bien_nhat": nhom_cao_nhat,
+            "diem_trung_vi_cao_nhat": diem_cao_nhat,
+            "nhom_it_pho_bien_nhat": nhom_thap_nhat,
+            "diem_trung_vi_thap_nhat": diem_thap_nhat,
+            "chenh_lech_do_pho_bien": chenh_lech,
+        }
+        return self._ket_qua
+
+    @property
+    def ket_qua_tom_tat(self) -> dict[str, object]:
+        """Tra ve ket qua phan tich tom tat (tu dong tinh neu chua chay)."""
+        if self._ket_qua is None:
+            return self.phan_tich_tong_hop()
+        return self._ket_qua
+
