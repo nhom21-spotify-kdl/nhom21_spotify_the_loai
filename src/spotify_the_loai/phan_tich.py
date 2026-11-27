@@ -44,3 +44,32 @@ class BoPhanTichTheLoai:
         self.df = df_sach.copy()
         self.cau_hinh = cau_hinh
         self._ket_qua: dict[str, object] | None = None
+
+    def _loc_va_quy_goi_thoi_luong(self) -> pd.DataFrame:
+        """Quy doi duration_ms sang phut bang Numpy va loc theo cau hinh.
+        Tra ve:
+            Bang du lieu da quy foi thoi luong phut va loc theo nam/nhom.
+        Ngoai le:
+            LoiPhanTichDuLieu: khi khogn con ban ghihop le sau khi loc.
+        """
+        df_ket_qua = self.df.copy()
+        ms_arr = df_ket_qua["duration_ms"].to_numpy(dtype=np.float64)
+        df_ket_qua["thoi_luong_phut"] = ms_arr / 60000
+
+        loc_tg = self.cau_hinh["loc_thoi_gian"]
+        nam_bd = int(loc_tg["nam_bat_dau"])
+        nam_kt = int(loc_tg["nam_ket_thuc"])
+        loai_tru = set(
+            self.cau_hinh["quy_tac_hop_nhat"].get("loai_tru_khi_xep_hang", [])
+        )
+
+        df_ket_qua = df_ket_qua[
+            (df_ket_qua["nam_phat_hanh"] >= nam_bd)
+            & (df_ket_qua["nam_phat_hanh"] <= nam_kt)
+            & (df_ket_qua["the_loai_chinh"].isin(loai_tru) == False)
+        ]
+        if df_ket_qua.empty:
+            raise LoiPhanTichDuLieu(
+                "Khong con ban ghi hop le sau khi loc giai doan va nhom the loai"
+            )
+        return df_ket_qua
