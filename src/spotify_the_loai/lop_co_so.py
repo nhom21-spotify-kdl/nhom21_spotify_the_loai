@@ -30,8 +30,7 @@ class BoNapNguon(ABC):
         """
         self.duong_dan = Path(duong_dan)
         self.cot_bat_buoc = cot_bat_buoc
-
-
+        
     def kiem_tra_tep(self) -> None:
         """Kiem tra tep co ton tai. 
         
@@ -43,8 +42,7 @@ class BoNapNguon(ABC):
         """
         if not self.duong_dan.is_file():
             raise LoiDuLieuSpotify(f"Khong tim thay {self.duong_dan} !")
-
-
+        
     def kiem_tra_cot(self, bang_du_lieu: pd.DataFrame) -> None:
         """Kiem tra bang da co du cot bat buoc
         
@@ -63,8 +61,7 @@ class BoNapNguon(ABC):
                 thieu.append(cot)
         if len(thieu) != 0:
             raise ThieuCotError(f"{self.duong_dan} thieu cot: {thieu} !")
-
-
+        
     @abstractmethod
     def doc_du_lieu(self) -> pd.DataFrame:
         """Doc tep va tra ve bang da kiem tra cot
