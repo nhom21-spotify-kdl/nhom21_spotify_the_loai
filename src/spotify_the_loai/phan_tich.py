@@ -89,7 +89,7 @@ class BoPhanTichTheLoai:
         return bang_tong_hop
 
     def tinh_bien_dong_hai_moc(self) -> pd.DataFrame:
-        """Tinh ty le phan tram thay doi thoi luong trung vi giua hai moc nam cau hinh.
+        """Tinh ty le phan tram thay doi thoi luong trung vi giua hai moc thoi gian cau hinh.
 
         Tra ve:
             Bang so sanh thoi luong trung vi tai moc dau, moc cuoi va phan tram thay doi.
@@ -98,16 +98,40 @@ class BoPhanTichTheLoai:
             LoiPhanTichDuLieu: khi cau hinh thieu moc nam hoac khong co du lieu o hai moc.
         """
         loc_tg = self.cau_hinh["loc_thoi_gian"]
-        nam_dau = int(loc_tg["nam_bat_dau"])
-        nam_cuoi = int(loc_tg["nam_ket_thuc"])
+        moc_dau = loc_tg.get(
+            "moc_qua_khu", [loc_tg["nam_bat_dau"], loc_tg["nam_bat_dau"]]
+        )
+        moc_cuoi = loc_tg.get(
+            "moc_hien_tai", [loc_tg["nam_ket_thuc"], loc_tg["nam_ket_thuc"]]
+        )
+
+        nam_dau_bd, nam_dau_kt = int(moc_dau[0]), int(moc_dau[1])
+        nam_cuoi_bd, nam_cuoi_kt = int(moc_cuoi[0]), int(moc_cuoi[1])
+
+        cot_dau = (
+            f"thoi_luong_{nam_dau_bd}"
+            if nam_dau_bd == nam_dau_kt
+            else f"thoi_luong_{nam_dau_bd}_{nam_dau_kt}"
+        )
+        cot_cuoi = (
+            f"thoi_luong_{nam_cuoi_bd}"
+            if nam_cuoi_bd == nam_cuoi_kt
+            else f"thoi_luong_{nam_cuoi_bd}_{nam_cuoi_kt}"
+        )
 
         df_hop_le = self._loc_va_quy_doi_thoi_luong()
-        df_dau = df_hop_le[df_hop_le["nam_phat_hanh"] == nam_dau]
-        df_cuoi = df_hop_le[df_hop_le["nam_phat_hanh"] == nam_cuoi]
+        df_dau = df_hop_le[
+            (df_hop_le["nam_phat_hanh"] >= nam_dau_bd)
+            & (df_hop_le["nam_phat_hanh"] <= nam_dau_kt)
+        ]
+        df_cuoi = df_hop_le[
+            (df_hop_le["nam_phat_hanh"] >= nam_cuoi_bd)
+            & (df_hop_le["nam_phat_hanh"] <= nam_cuoi_kt)
+        ]
 
         if df_dau.empty or df_cuoi.empty:
             raise LoiPhanTichDuLieu(
-                f"Khong du du lieu tai hai moc nam {nam_dau} va {nam_cuoi}."
+                f"Khong du du lieu tai hai moc thoi gian {moc_dau} va {moc_cuoi}."
             )
 
         tv_dau = df_dau.groupby("the_loai_chinh")["thoi_luong_phut"].median()
@@ -115,18 +139,18 @@ class BoPhanTichTheLoai:
 
         bang_so_sanh = pd.DataFrame(
             {
-                f"thoi_luong_{nam_dau}": tv_dau,
-                f"thoi_luong_{nam_cuoi}": tv_cuoi,
+                cot_dau: tv_dau,
+                cot_cuoi: tv_cuoi,
             }
         ).dropna()
 
         if bang_so_sanh.empty:
             raise LoiPhanTichDuLieu(
-                "Khong co nhom the loai nao xuat hien o ca hai moc nam de so sanh."
+                "Khong co nhom the loai nao xuat hien o ca hai moc thoi gian de so sanh."
             )
 
-        gia_tri_dau = bang_so_sanh[f"thoi_luong_{nam_dau}"].to_numpy(dtype=np.float64)
-        gia_tri_cuoi = bang_so_sanh[f"thoi_luong_{nam_cuoi}"].to_numpy(dtype=np.float64)
+        gia_tri_dau = bang_so_sanh[cot_dau].to_numpy(dtype=np.float64)
+        gia_tri_cuoi = bang_so_sanh[cot_cuoi].to_numpy(dtype=np.float64)
         bang_so_sanh["phan_tram_thay_doi"] = np.where(
             gia_tri_dau != 0,
             ((gia_tri_cuoi - gia_tri_dau) / gia_tri_dau) * 100.0,
