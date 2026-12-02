@@ -62,15 +62,15 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     """
     cau_hinh = doc_cau_hinh()
     duong_dan = Path(duong_dan)
-    ten_tracks = Path(cau_hinh["duong_dan"]["tracks_tho"])
-    ten_artists = Path(cau_hinh["duong_dan"]["artists_tho"])
+    ten_tracks = Path(cau_hinh["duong_dan"]["tracks_tho"]).name
+    ten_artists = Path(cau_hinh["duong_dan"]["artists_tho"]).name
     cot_bat_buoc = cau_hinh["cot_bat_buoc"]
 
-    if duong_dan == ten_tracks:
+    if duong_dan.name == ten_tracks:
         bo_nap = NapTracksCsv(duong_dan, cot_bat_buoc["tracks"])
-    elif duong_dan == ten_artists:
+    elif duong_dan.name == ten_artists:
         bo_nap = NapArtistsCsv(duong_dan, cot_bat_buoc["artists"])
     else:
-        raise LoiCauHinhError(f"{duong_dan} khong khop nguon nao co trong du lieu")
+        raise LoiCauHinhError(f"{duong_dan.name} khong khop nguon nao co trong du lieu")
 
     return bo_nap.doc_du_lieu()
