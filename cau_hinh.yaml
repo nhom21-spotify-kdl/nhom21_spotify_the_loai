@@ -21,8 +21,8 @@ loc_thoi_gian:
   moc_hien_tai: [2010, 2020]
 
 cot_bat_buoc:
-  tracks: ["id", "name", "release_date", "id_artists", "popularity", "duration_ms"]
-  artists: ["id", "name", "followers", "popularity", "genres"]
+  tracks: ["id", "name", "popularity", "duration_ms", "id_artists", "release_date"]
+  artists: ["id", "followers", "name",  "genres", "popularity"]
 
 quy_tac_hop_nhat:
   cach_lay_nghe_si: "nghe_si_dau_tien" # Lay ID nghe si chinh dau tien trong danh sach id_artists
