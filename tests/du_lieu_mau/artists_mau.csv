@@ -1,0 +1,9 @@
+id,followers,genres,name,popularity
+art_pop,1500000.0,"['pop', 'dance pop']",Ca Si Pop,78
+art_rock,900000.0,"['alternative rock', 'grunge']",Ban Nhac Rock,72
+art_rap,1200000.0,"['hip hop', 'rap']",Rapper A,80
+art_edm,850000.0,"['edm', 'house']",DJ B,74
+art_jazz,300000.0,"['jazz', 'soul']",Nghe Si Jazz,55
+art_classical,200000.0,"['classical', 'orchestra']",Dan Nhac Co Dien,48
+art_rong,10000.0,"[]",Nghe Si Rong,30
+art_la,25000.0,"['bolero', 'indie folk']",Nghe Si La,35
