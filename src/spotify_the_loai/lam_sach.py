@@ -1,0 +1,65 @@
+"""Mo-dun lam sach bang du lieu Spotify da hop nhat."""
+
+from typing import Any
+
+import pandas as pd
+
+from .lop_co_so import LoiCauHinhError
+
+
+class BoLamSachSpotify:
+    """Lam sach bang du lieu Spotify: chuan hoa ngay, chuoi danh sach, the loai."""
+
+    def __init__(self, cau_hinh: dict[str, Any]) -> None:
+        """Khoi tao bo lam sach tu tu dien cau hinh du an.
+
+        Tham so:
+            cau_hinh: tu dien tham so doc tu cau_hinh.yaml.
+        Ngoai le:
+            LoiCauHinhError: khi cau hinh khong phai dict hoac thieu muc bat buoc.
+        """
+        if not isinstance(cau_hinh, dict):
+            raise LoiCauHinhError("Cau hinh phai la mot tu dien (dict).")
+        if "nhom_the_loai" not in cau_hinh or "quy_tac_hop_nhat" not in cau_hinh:
+            raise LoiCauHinhError(
+                "Cau hinh thieu muc 'nhom_the_loai' hoac 'quy_tac_hop_nhat'."
+            )
+
+        self.cau_hinh = cau_hinh
+        self._nhom_the_loai: dict[str, list[str]] = cau_hinh["nhom_the_loai"]
+        quy_tac = cau_hinh["quy_tac_hop_nhat"]
+        self._nhan_mac_dinh: str = str(
+            quy_tac.get("nhan_mac_dinh_thieu_the_loai", "Khac")
+        )
+        self._ket_qua: pd.DataFrame | None = None
+
+    def __len__(self) -> int:
+        """Tra ve so ban ghi cua ket qua lam sach lan chay gan nhat (0 neu chua chay)."""
+        return 0 if self._ket_qua is None else len(self._ket_qua)
+
+    def __repr__(self) -> str:
+        """Tra ve bieu dien chuoi ngan gon cua doi tuong BoLamSachSpotify."""
+        return (
+            f"BoLamSachSpotify(so_nhom={len(self._nhom_the_loai)}, "
+            f"nhan_mac_dinh='{self._nhan_mac_dinh}', so_ban_ghi={len(self)})"
+        )
+
+    def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Lam sach bang du lieu (se viet o cac commit tiep theo)."""
+        raise NotImplementedError("Chua cai dat lam_sach.")
+
+    def thong_ke_lam_sach(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict:
+        """Thong ke ket qua lam sach, tra ve 4 khoa (se viet sau)."""
+        raise NotImplementedError("Chua cai dat thong_ke_lam_sach.")
+
+
+def lam_sach(df: pd.DataFrame, cau_hinh: dict[str, Any]) -> pd.DataFrame:
+    """Lop vo mong: khoi tao BoLamSachSpotify va goi lam_sach."""
+    return BoLamSachSpotify(cau_hinh).lam_sach(df)
+
+
+def thong_ke_lam_sach(
+    truoc: pd.DataFrame, sau: pd.DataFrame, cau_hinh: dict[str, Any]
+) -> dict:
+    """Lop vo mong: khoi tao BoLamSachSpotify va goi thong_ke_lam_sach."""
+    return BoLamSachSpotify(cau_hinh).thong_ke_lam_sach(truoc, sau)
