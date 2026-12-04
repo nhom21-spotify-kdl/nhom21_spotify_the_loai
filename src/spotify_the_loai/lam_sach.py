@@ -1,5 +1,6 @@
 """Mo-dun lam sach bang du lieu Spotify da hop nhat."""
 
+import ast
 import re
 from typing import Any
 
@@ -69,6 +70,30 @@ class BoLamSachSpotify:
         if ngay is not None and not 1 <= int(ngay) <= 31:
             return None
         return int(nam)
+    
+    @staticmethod
+    def tach_chuoi_list(chuoi: object) -> list[str]:
+        """Tach chuoi dang danh sach thanh list Python cac chuoi.
+
+        Tham so:
+            chuoi: gia tri nhu "['id1', 'id2']" (cot id_artists hoac genres).
+        Tra ve:
+            List cac chuoi da bo khoang trang va bo phan tu rong;
+            list rong neu thieu hoac sai dinh dang.
+        """
+        if isinstance(chuoi, (list, tuple)):
+            danh_sach = list(chuoi)
+        else:
+            if chuoi is None or pd.isna(chuoi):
+                return []
+            try:
+                danh_sach = ast.literal_eval(str(chuoi))
+            except (ValueError, SyntaxError):
+                return []
+            if not isinstance(danh_sach, list):
+                return []
+        ket_qua = [str(phan_tu).strip() for phan_tu in danh_sach]
+        return [phan_tu for phan_tu in ket_qua if phan_tu]
     
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach bang du lieu (se viet o cac commit tiep theo)."""
