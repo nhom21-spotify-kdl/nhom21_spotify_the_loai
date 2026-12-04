@@ -6,7 +6,7 @@ from typing import Any
 
 import pandas as pd
 
-from .lop_co_so import LoiCauHinhError
+from .lop_co_so import LoiCauHinhError, ThieuCotError
 
 
 class BoLamSachSpotify:
@@ -94,6 +94,43 @@ class BoLamSachSpotify:
                 return []
         ket_qua = [str(phan_tu).strip() for phan_tu in danh_sach]
         return [phan_tu for phan_tu in ket_qua if phan_tu]
+    
+    @staticmethod
+    def ep_kieu_so(df: pd.DataFrame, cac_cot: list[str]) -> pd.DataFrame:
+        """Ep cac cot chi dinh sang kieu so; gia tri khong ep duoc thanh NaN.
+
+        Tham so:
+            df: bang du lieu (khong bi sua doi).
+            cac_cot: ten cac cot can ep kieu (cot khong ton tai bi bo qua).
+        Tra ve:
+            Ban sao cua df voi cac cot da ep kieu so.
+        """
+        ket_qua = df.copy()
+        for cot in cac_cot:
+            if cot in ket_qua.columns:
+                ket_qua[cot] = pd.to_numeric(ket_qua[cot], errors="coerce")
+        return ket_qua
+
+    @staticmethod
+    def loai_thoi_luong_khong_duong(
+        df: pd.DataFrame, cot_thoi_luong: str
+    ) -> pd.DataFrame:
+        """Loai cac dong co thoi luong <= 0.
+
+        Dong thieu (NaN) duoc giu lai de buoc xu ly gia tri thieu xu ly sau.
+
+        Tham so:
+            df: bang du lieu (khong bi sua doi).
+            cot_thoi_luong: ten cot thoi luong (vi du duration_ms).
+        Tra ve:
+            Ban sao cua df da loai cac dong thoi luong <= 0.
+        Ngoai le:
+            ThieuCotError: khi bang khong co cot thoi luong.
+        """
+        if cot_thoi_luong not in df.columns:
+            raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {cot_thoi_luong}")
+        so = pd.to_numeric(df[cot_thoi_luong], errors="coerce")
+        return df[~(so <= 0)].copy()
     
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach bang du lieu (se viet o cac commit tiep theo)."""
