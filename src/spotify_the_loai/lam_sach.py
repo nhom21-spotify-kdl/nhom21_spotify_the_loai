@@ -132,6 +132,39 @@ class BoLamSachSpotify:
         so = pd.to_numeric(df[cot_thoi_luong], errors="coerce")
         return df[~(so <= 0)].copy()
     
+    @staticmethod
+    def loai_dong_thieu(df: pd.DataFrame, cac_cot: list[str]) -> pd.DataFrame:
+        """Loai cac dong thieu gia tri o bat ky cot loi nao.
+
+        Tham so:
+            df: bang du lieu (khong bi sua doi).
+            cac_cot: ten cac cot loi bat buoc phai co gia tri.
+        Tra ve:
+            Ban sao cua df da loai cac dong thieu gia tri o cac cot loi.
+        Ngoai le:
+            ThieuCotError: khi bang khong co mot trong cac cot loi.
+        """
+        thieu = [cot for cot in cac_cot if cot not in df.columns]
+        if thieu:
+            raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {thieu}")
+        return df.dropna(subset=cac_cot).copy()
+
+    @staticmethod
+    def loai_trung_id(df: pd.DataFrame, cot_id: str) -> pd.DataFrame:
+        """Loai cac dong trung ma bai hat, giu dong xuat hien dau tien.
+
+        Tham so:
+            df: bang du lieu (khong bi sua doi).
+            cot_id: ten cot ma bai hat (vi du id).
+        Tra ve:
+            Ban sao cua df khong con dong trung ma.
+        Ngoai le:
+            ThieuCotError: khi bang khong co cot ma bai hat.
+        """
+        if cot_id not in df.columns:
+            raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {cot_id}")
+        return df.drop_duplicates(subset=[cot_id], keep="first").copy()
+    
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach bang du lieu (se viet o cac commit tiep theo)."""
         raise NotImplementedError("Chua cai dat lam_sach.")
