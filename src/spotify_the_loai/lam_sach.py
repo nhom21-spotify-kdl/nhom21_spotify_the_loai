@@ -196,8 +196,41 @@ class BoLamSachSpotify:
         return [*self._nhom_the_loai, self._nhan_mac_dinh]
     
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Lam sach bang du lieu (se viet o cac commit tiep theo)."""
-        raise NotImplementedError("Chua cai dat lam_sach.")
+        """Lam sach bang du lieu: trich nam, ep kieu so, loai dong xau.
+
+        Tham so:
+            df: bang du lieu da hop nhat (khong bi sua doi).
+        Tra ve:
+            Bang DataFrame moi da lam sach, co them cot 'nam_phat_hanh'.
+        Ngoai le:
+            LoiDuLieuSpotify: khi bang dau vao rong.
+            ThieuCotError: khi thieu cot bat buoc.
+        """
+        if df is None or df.empty:
+            raise LoiDuLieuSpotify("Bang du lieu dang rong, khong the lam sach.")
+        thieu_cot = [cot for cot in self.COT_LOI if cot not in df.columns]
+        if thieu_cot:
+            raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {thieu_cot}")
+
+        ket_qua = self.ep_kieu_so(df, [self.COT_POPULARITY, self.COT_THOI_LUONG])
+        ket_qua[self.COT_NAM] = pd.to_numeric(
+            ket_qua[self.COT_NGAY].apply(self.trich_nam), errors="coerce"
+        )
+        ket_qua = self.loai_dong_thieu(ket_qua, [*self.COT_LOI, self.COT_NAM])
+        ket_qua = self.loai_thoi_luong_khong_duong(ket_qua, self.COT_THOI_LUONG)
+        ket_qua = self.loai_trung_id(ket_qua, self.COT_ID)
+
+        if self.COT_THE_LOAI in ket_qua.columns:
+            nhan_hop_le = self._nhan_hop_le()
+            ket_qua[self.COT_THE_LOAI] = ket_qua[self.COT_THE_LOAI].apply(
+                lambda nhan: self.chuan_hoa_nhan(
+                    nhan, nhan_hop_le, self._nhan_mac_dinh
+                )
+            )
+            
+        ket_qua[self.COT_NAM] = ket_qua[self.COT_NAM].astype("int64")
+        self._ket_qua = ket_qua.reset_index(drop=True)
+        return self._ket_qua.copy()
 
     def thong_ke_lam_sach(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict:
         """Thong ke ket qua lam sach, tra ve 4 khoa (se viet sau)."""
