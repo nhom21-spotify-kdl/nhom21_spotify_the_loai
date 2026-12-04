@@ -1,5 +1,6 @@
 """Mo-dun lam sach bang du lieu Spotify da hop nhat."""
 
+import re
 from typing import Any
 
 import pandas as pd
@@ -43,7 +44,32 @@ class BoLamSachSpotify:
             f"BoLamSachSpotify(so_nhom={len(self._nhom_the_loai)}, "
             f"nhan_mac_dinh='{self._nhan_mac_dinh}', so_ban_ghi={len(self)})"
         )
+        
+    @staticmethod
+    def trich_nam(chuoi_ngay: object) -> int | None:
+        """Trich nam phat hanh tu gia tri release_date.
 
+        Tham so:
+            chuoi_ngay: gia tri dang 'YYYY', 'YYYY-MM' hoac 'YYYY-MM-DD'.
+        Tra ve:
+            Nam (so nguyen), hoac None neu thieu/sai dinh dang.
+        """
+        if chuoi_ngay is None or pd.isna(chuoi_ngay):
+            return None
+        if isinstance(chuoi_ngay, float) and chuoi_ngay.is_integer():
+            chuoi_ngay = int(chuoi_ngay)
+        khop = re.fullmatch(
+            r"(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?", str(chuoi_ngay).strip()
+        )
+        if khop is None:
+            return None
+        nam, thang, ngay = khop.groups()
+        if thang is not None and not 1 <= int(thang) <= 12:
+            return None
+        if ngay is not None and not 1 <= int(ngay) <= 31:
+            return None
+        return int(nam)
+    
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach bang du lieu (se viet o cac commit tiep theo)."""
         raise NotImplementedError("Chua cai dat lam_sach.")
