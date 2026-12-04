@@ -6,12 +6,20 @@ from typing import Any
 
 import pandas as pd
 
-from .lop_co_so import LoiCauHinhError, ThieuCotError
+from .lop_co_so import LoiCauHinhError, LoiDuLieuSpotify, ThieuCotError
 
 
 class BoLamSachSpotify:
     """Lam sach bang du lieu Spotify: chuan hoa ngay, chuoi danh sach, the loai."""
 
+    COT_ID = "id"
+    COT_NGAY = "release_date"
+    COT_POPULARITY = "popularity"
+    COT_THOI_LUONG = "duration_ms"
+    COT_THE_LOAI = "the_loai_chinh"
+    COT_NAM = "nam_phat_hanh"
+    COT_LOI = (COT_ID, COT_NGAY, COT_POPULARITY, COT_THOI_LUONG)
+    
     def __init__(self, cau_hinh: dict[str, Any]) -> None:
         """Khoi tao bo lam sach tu tu dien cau hinh du an.
 
@@ -164,6 +172,28 @@ class BoLamSachSpotify:
         if cot_id not in df.columns:
             raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {cot_id}")
         return df.drop_duplicates(subset=[cot_id], keep="first").copy()
+    
+    @staticmethod
+    def chuan_hoa_nhan(
+        nhan: object, nhan_hop_le: list[str], nhan_mac_dinh: str
+    ) -> str:
+        """Chuan hoa mot nhan the loai ve nhan hop le trong cau hinh.
+
+        Tham so:
+            nhan: nhan the loai can chuan hoa.
+            nhan_hop_le: danh sach nhan hop le (khong phan biet hoa thuong).
+            nhan_mac_dinh: nhan dung khi nhan thieu hoac khong hop le.
+        Tra ve:
+            Nhan hop le viet dung nhu trong cau hinh, hoac nhan mac dinh.
+        """
+        if nhan is None or pd.isna(nhan):
+            return nhan_mac_dinh
+        tra_cuu = {ten.lower(): ten for ten in nhan_hop_le}
+        return tra_cuu.get(str(nhan).strip().lower(), nhan_mac_dinh)
+
+    def _nhan_hop_le(self) -> list[str]:
+        """Tra ve cac nhan hop le: ten cac nhom trong cau hinh va nhan mac dinh."""
+        return [*self._nhom_the_loai, self._nhan_mac_dinh]
     
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach bang du lieu (se viet o cac commit tiep theo)."""
