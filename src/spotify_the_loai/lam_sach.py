@@ -232,10 +232,64 @@ class BoLamSachSpotify:
         self._ket_qua = ket_qua.reset_index(drop=True)
         return self._ket_qua.copy()
 
-    def thong_ke_lam_sach(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict:
-        """Thong ke ket qua lam sach, tra ve 4 khoa (se viet sau)."""
-        raise NotImplementedError("Chua cai dat thong_ke_lam_sach.")
+    def _dem_thieu(self, df: pd.DataFrame) -> int:
+        """Dem so o thieu o cac cot loi dang co mat trong bang."""
+        cot = [c for c in self.COT_LOI if c in df.columns]
+        return int(df[cot].isna().sum().sum()) if cot else 0
 
+    def _dem_kieu_sai(self, df: pd.DataFrame) -> int:
+        """Dem so gia tri co mat nhung khong ep duoc kieu (so hoac nam)."""
+        tong = 0
+        for cot in (self.COT_POPULARITY, self.COT_THOI_LUONG):
+            if cot in df.columns:
+                so = pd.to_numeric(df[cot], errors="coerce")
+                tong += int((df[cot].notna() & so.isna()).sum())
+        if self.COT_NGAY in df.columns:
+            nam = df[self.COT_NGAY].apply(self.trich_nam)
+            tong += int((df[self.COT_NGAY].notna() & nam.isna()).sum())
+        return tong
+
+    def _dem_trung(self, df: pd.DataFrame) -> int:
+        """Dem so dong trung ma bai hat (khong tinh dong xuat hien dau tien)."""
+        if self.COT_ID not in df.columns:
+            return 0
+        return int(df[self.COT_ID].duplicated().sum())
+
+    def _danh_muc(self, df: pd.DataFrame) -> list[str]:
+        """Tra ve cac nhan the loai khac nhau trong bang, sap xep tang dan."""
+        if self.COT_THE_LOAI not in df.columns:
+            return []
+        return sorted(df[self.COT_THE_LOAI].dropna().astype(str).unique())
+
+    def thong_ke_lam_sach(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict:
+        """Thong ke ket qua lam sach, tra ve dung 4 khoa.
+
+        Tham so:
+            truoc: bang truoc khi lam sach.
+            sau: bang sau khi lam sach.
+        Tra ve:
+            Tu dien gom 'gia_tri_thieu', 'ban_ghi_trung', 'kieu_sai' (moi khoa
+            la {'truoc', 'sau'}) va 'danh_muc_chuan_hoa' ({'truoc', 'sau'} la
+            danh sach nhan the loai).
+        """
+        return {
+            "gia_tri_thieu": {
+                "truoc": self._dem_thieu(truoc),
+                "sau": self._dem_thieu(sau),
+            },
+            "ban_ghi_trung": {
+                "truoc": self._dem_trung(truoc),
+                "sau": self._dem_trung(sau),
+            },
+            "kieu_sai": {
+                "truoc": self._dem_kieu_sai(truoc),
+                "sau": self._dem_kieu_sai(sau),
+            },
+            "danh_muc_chuan_hoa": {
+                "truoc": self._danh_muc(truoc),
+                "sau": self._danh_muc(sau),
+            },
+        }
 
 def lam_sach(df: pd.DataFrame, cau_hinh: dict[str, Any]) -> pd.DataFrame:
     """Lop vo mong: khoi tao BoLamSachSpotify va goi lam_sach."""
