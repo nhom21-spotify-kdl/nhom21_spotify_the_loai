@@ -68,3 +68,38 @@ def test_cot_toan_gia_tri_thieu(bo):
     kq = bo.lam_sach(df)
     assert kq.empty
     assert len(bo) == 0
+    
+def test_khong_sua_df_goc_va_goi_hai_lan_giong_nhau(bo):
+    df = pd.read_csv(MAU / "lam_sach_mau.csv")
+    goc = df.copy()
+    kq1 = bo.lam_sach(df)
+    kq2 = bo.lam_sach(df)
+    pd.testing.assert_frame_equal(df, goc)
+    pd.testing.assert_frame_equal(kq1, kq2)
+    pd.testing.assert_frame_equal(bo.lam_sach(kq1), kq1)
+
+
+def test_bat_bien_thong_ke_khop_dap_so_tinh_tay(bo):
+    truoc = pd.read_csv(MAU / "lam_sach_mau.csv")
+    sau = bo.lam_sach(truoc)
+    assert sau["id"].tolist() == ["t01", "t02", "t03", "t10", "t11"]
+    assert sau["nam_phat_hanh"].tolist() == [1975, 1978, 2015, 2016, 2018]
+    assert sau["the_loai_chinh"].tolist() == [
+        "Pop", "Rock", "Pop", "Khac", "Hip-Hop/Rap"]
+    assert bo.thong_ke_lam_sach(truoc, sau) == {
+        "gia_tri_thieu": {"truoc": 2, "sau": 0},
+        "ban_ghi_trung": {"truoc": 1, "sau": 0},
+        "kieu_sai": {"truoc": 2, "sau": 0},
+        "danh_muc_chuan_hoa": {
+            "truoc": ["Hip-Hop/Rap", "Jazz/Blues", "Khac", "Latin", "Pop",
+                      "Rock", "pop"],
+            "sau": ["Hip-Hop/Rap", "Khac", "Pop", "Rock"],
+        },
+    }
+
+
+def test_thong_ke_dung_4_khoa(bo):
+    df = pd.read_csv(MAU / "lam_sach_mau.csv")
+    thong_ke = bo.thong_ke_lam_sach(df, bo.lam_sach(df))
+    assert set(thong_ke) == {
+        "gia_tri_thieu", "ban_ghi_trung", "kieu_sai", "danh_muc_chuan_hoa"}
