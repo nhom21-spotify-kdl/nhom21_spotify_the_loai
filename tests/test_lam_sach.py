@@ -9,7 +9,11 @@ import pytest
 GOC = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GOC / "src"))
 
-from spotify_the_loai.lam_sach import BoLamSachSpotify  # noqa: E402
+from spotify_the_loai.lam_sach import (  # noqa: E402
+    BoLamSachSpotify,
+    lam_sach,
+    thong_ke_lam_sach,
+)
 from spotify_the_loai.lop_co_so import (  # noqa: E402
     LoiCauHinhError,
     LoiDuLieuSpotify,
@@ -140,3 +144,11 @@ def test_doi_cau_hinh_thi_ket_qua_doi_theo():
     kq_moi = BoLamSachSpotify(cau_hinh_moi).lam_sach(df)
     assert kq_cu.loc[kq_cu["id"] == "t10", "the_loai_chinh"].iloc[0] == "Khac"
     assert kq_moi.loc[kq_moi["id"] == "t10", "the_loai_chinh"].iloc[0] == "Latin"
+    
+def test_ham_vo_mong_giong_lop(bo):
+    df = pd.read_csv(MAU / "lam_sach_mau.csv")
+    kq = lam_sach(df, CAU_HINH)
+    pd.testing.assert_frame_equal(kq, bo.lam_sach(df))
+    assert thong_ke_lam_sach(df, kq) == thong_ke_lam_sach(df, kq, CAU_HINH)
+    assert set(thong_ke_lam_sach(df, kq)) == {
+        "gia_tri_thieu", "ban_ghi_trung", "kieu_sai", "danh_muc_chuan_hoa"}

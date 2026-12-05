@@ -297,7 +297,12 @@ def lam_sach(df: pd.DataFrame, cau_hinh: dict[str, Any]) -> pd.DataFrame:
 
 
 def thong_ke_lam_sach(
-    truoc: pd.DataFrame, sau: pd.DataFrame, cau_hinh: dict[str, Any]
+    truoc: pd.DataFrame, sau: pd.DataFrame, cau_hinh: dict[str, Any] | None = None
 ) -> dict:
-    """Lop vo mong: khoi tao BoLamSachSpotify va goi thong_ke_lam_sach."""
+    """Lop vo mong: khoi tao BoLamSachSpotify va goi thong_ke_lam_sach.
+
+    cau_hinh khong bat buoc vi thong ke chi so sanh hai bang truoc va sau.
+    """
+    if cau_hinh is None:
+        cau_hinh = {"nhom_the_loai": {}, "quy_tac_hop_nhat": {}}
     return BoLamSachSpotify(cau_hinh).thong_ke_lam_sach(truoc, sau)
