@@ -11,6 +11,7 @@ sys.path.insert(0, str(GOC / "src"))
 
 from spotify_the_loai.lam_sach import BoLamSachSpotify  # noqa: E402
 from spotify_the_loai.lop_co_so import (  # noqa: E402
+    LoiCauHinhError,
     LoiDuLieuSpotify,
     ThieuCotError,
 )
@@ -121,3 +122,21 @@ def test_tach_chuoi_list():
     assert tach(None) == []
     assert tach("abc") == []
     assert tach("['x', '']") == ["x"]
+    
+def test_cau_hinh_khong_hop_le():
+    with pytest.raises(LoiCauHinhError):
+        BoLamSachSpotify({})
+    with pytest.raises(LoiCauHinhError):
+        BoLamSachSpotify("khong phai dict")
+
+
+def test_doi_cau_hinh_thi_ket_qua_doi_theo():
+    df = pd.read_csv(MAU / "lam_sach_mau.csv")
+    cau_hinh_moi = {
+        "nhom_the_loai": {**CAU_HINH["nhom_the_loai"], "Latin": ["latin"]},
+        "quy_tac_hop_nhat": CAU_HINH["quy_tac_hop_nhat"],
+    }
+    kq_cu = BoLamSachSpotify(CAU_HINH).lam_sach(df)
+    kq_moi = BoLamSachSpotify(cau_hinh_moi).lam_sach(df)
+    assert kq_cu.loc[kq_cu["id"] == "t10", "the_loai_chinh"].iloc[0] == "Khac"
+    assert kq_moi.loc[kq_moi["id"] == "t10", "the_loai_chinh"].iloc[0] == "Latin"
