@@ -103,3 +103,21 @@ def test_thong_ke_dung_4_khoa(bo):
     thong_ke = bo.thong_ke_lam_sach(df, bo.lam_sach(df))
     assert set(thong_ke) == {
         "gia_tri_thieu", "ban_ghi_trung", "kieu_sai", "danh_muc_chuan_hoa"}
+    
+def test_ngay_lan_ba_dang_ra_cung_mot_nam():
+    trich = BoLamSachSpotify.trich_nam
+    assert trich("1999") == 1999
+    assert trich("1999-05") == 1999
+    assert trich("1999-05-01") == 1999
+    assert trich("abc") is None
+    assert trich("") is None
+    assert trich(None) is None
+
+
+def test_tach_chuoi_list():
+    tach = BoLamSachSpotify.tach_chuoi_list
+    assert tach("['a', 'b']") == ["a", "b"]
+    assert tach("[]") == []
+    assert tach(None) == []
+    assert tach("abc") == []
+    assert tach("['x', '']") == ["x"]
