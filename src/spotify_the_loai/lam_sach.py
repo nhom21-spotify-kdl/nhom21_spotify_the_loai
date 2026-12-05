@@ -220,7 +220,7 @@ class BoLamSachSpotify:
         ket_qua = self.loai_thoi_luong_khong_duong(ket_qua, self.COT_THOI_LUONG)
         ket_qua = self.loai_trung_id(ket_qua, self.COT_ID)
 
-        if self.COT_THE_LOAI in ket_qua.columns:
+        if self.COT_THE_LOAI in ket_qua.columns and self._nhom_the_loai:
             nhan_hop_le = self._nhan_hop_le()
             ket_qua[self.COT_THE_LOAI] = ket_qua[self.COT_THE_LOAI].apply(
                 lambda nhan: self.chuan_hoa_nhan(
@@ -291,8 +291,15 @@ class BoLamSachSpotify:
             },
         }
 
-def lam_sach(df: pd.DataFrame, cau_hinh: dict[str, Any]) -> pd.DataFrame:
-    """Lop vo mong: khoi tao BoLamSachSpotify va goi lam_sach."""
+def lam_sach(
+    df: pd.DataFrame, cau_hinh: dict[str, Any] | None = None
+) -> pd.DataFrame:
+    """Lop vo mong: khoi tao BoLamSachSpotify va goi lam_sach.
+
+    Khong co cau_hinh thi bo qua buoc chuan hoa nhan the loai.
+    """
+    if cau_hinh is None:
+        cau_hinh = {"nhom_the_loai": {}, "quy_tac_hop_nhat": {}}
     return BoLamSachSpotify(cau_hinh).lam_sach(df)
 
 

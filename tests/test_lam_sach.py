@@ -152,3 +152,10 @@ def test_ham_vo_mong_giong_lop(bo):
     assert thong_ke_lam_sach(df, kq) == thong_ke_lam_sach(df, kq, CAU_HINH)
     assert set(thong_ke_lam_sach(df, kq)) == {
         "gia_tri_thieu", "ban_ghi_trung", "kieu_sai", "danh_muc_chuan_hoa"}
+    
+def test_lam_sach_mot_tham_so_giu_nguyen_nhan():
+    df = pd.read_csv(MAU / "lam_sach_mau.csv")
+    kq = lam_sach(df)
+    assert kq["id"].tolist() == ["t01", "t02", "t03", "t10", "t11"]
+    assert kq["the_loai_chinh"].tolist() == [
+        "Pop", "Rock", "pop", "Latin", "Hip-Hop/Rap"]
