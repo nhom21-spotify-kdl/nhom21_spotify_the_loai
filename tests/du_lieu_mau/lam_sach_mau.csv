@@ -1,0 +1,13 @@
+id,name,release_date,popularity,duration_ms,the_loai_chinh
+t01,Bai 1,1975-05-10,65,210000,Pop
+t02,Bai 2,1978,58,240000,Rock
+t03,Bai 3,2015-03,82,195000,pop
+t04,Bai 4,abc,76,180000,Rock
+t05,Bai 5,2019-06-12,xyz,200000,Pop
+t06,Bai 6,1972-02-01,45,-300,Jazz/Blues
+t07,Bai 7,1985-09-09,30,0,Khac
+t08,Bai 8,,40,220000,Pop
+t09,Bai 9,2012-04-04,,205000,Rock
+t10,Bai 10,2016-07-07,35,190000,Latin
+t11,Bai 11,2018-11-01,76,180000,Hip-Hop/Rap
+t11,Bai 11,2018-11-01,76,180000,Hip-Hop/Rap

@@ -1,0 +1,56 @@
+"""Doc cau_hinh.yaml va kiem tra gia tri."""
+
+from pathlib import Path
+
+import yaml
+
+from .lop_co_so import LoiCauHinhError
+
+KHOA_BAT_BUOC = {
+    "du_an": ["seed"],
+    "duong_dan": [
+        "tracks_tho", "artists_tho", 
+        "thu_muc_hinh", "thu_muc_bang", 
+        "tom_tat_json", "nhat_ky_log"],
+    "loc_thoi_gian": ["nam_bat_dau", "nam_ket_thuc", "moc_qua_khu", "moc_hien_tai"],
+    "cot_bat_buoc": ["tracks", "artists"],
+    "quy_tac_hop_nhat": ["cach_lay_nghe_si"],
+}
+
+
+def doc_cau_hinh(duong_dan: str | Path = "cau_hinh.yaml") -> dict:
+    """Doc tep cau_hinh.yaml va kiem tra cac khoa bat buoc.
+    
+    Tham so:
+        duong_dan: duong dan toi tep cau hinh yaml.
+    
+    Tra ve:
+        Mot tu dien cau hinh.
+
+    Ngoai le:
+        LoiCauHinhError: khong co tep, sai cu phap, thieu khoa.
+    """
+    duong_dan = Path(duong_dan)
+
+    if not duong_dan.is_file():
+        raise LoiCauHinhError(f"Khong tim thay tep cau hinh: {duong_dan}")
+
+    try:
+        with open(duong_dan, encoding="utf-8") as f:
+            cau_hinh = yaml.safe_load(f)
+    except yaml.YAMLError as loi:
+        raise LoiCauHinhError(f"{duong_dan} sai cu phap Yaml: {loi}") from loi
+
+    if not isinstance(cau_hinh, dict):
+        raise LoiCauHinhError(f"{duong_dan} rong hoac khong dung dinh dang")
+
+    for key, cac_khoa in KHOA_BAT_BUOC.items():
+        if key not in cau_hinh:
+            raise LoiCauHinhError(f"{duong_dan} thieu {key}")
+
+        khoa_thieu = [khoa for khoa in cac_khoa if khoa not in cau_hinh[key]]
+
+        if len(khoa_thieu) != 0:
+            raise LoiCauHinhError(f"{duong_dan} co {key} thieu khoa {khoa_thieu}")
+
+    return cau_hinh
