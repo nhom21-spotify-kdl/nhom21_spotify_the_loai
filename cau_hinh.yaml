@@ -27,6 +27,7 @@ cot_bat_buoc:
 quy_tac_hop_nhat:
   cach_lay_nghe_si: "nghe_si_dau_tien" # Lay ID nghe si chinh dau tien trong danh sach id_artists
   nhan_mac_dinh_thieu_the_loai: "Khac"
+  loai_tru_khi_xep_hang: ["Khac"]
 
 nhom_the_loai:
   Pop: ["pop"]
