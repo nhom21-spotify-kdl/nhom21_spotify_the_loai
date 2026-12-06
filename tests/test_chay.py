@@ -1,4 +1,4 @@
-"""Kiem thu giao dien dong lenh chay.py va khuon tep tom_tat.json theo muc 5.3-5.5."""
+"""Kiem thu giao dien dong lenh chay.py va khuon tep tom_tat.json ."""
 
 import json
 import shutil
@@ -24,8 +24,8 @@ def _tao_cau_hinh_day_du(tmp_path: Path) -> Path:
             "seed": 2026,
         },
         "duong_dan": {
-            "tracks_tho": str(tmp_path / "data" / "raw" / "tracks_mau.csv"),
-            "artists_tho": str(tmp_path / "data" / "raw" / "artists_mau.csv"),
+            "tracks_tho": str(tmp_path / "data" / "raw" / "tracks.csv"),
+            "artists_tho": str(tmp_path / "data" / "raw" / "artists.csv"),
             "du_lieu_trung_gian": str(tmp_path / "data" / "interim" / "hop_nhat.csv"),
             "du_lieu_sach": str(tmp_path / "data" / "processed" / "sach.csv"),
             "thu_muc_hinh": str(tmp_path / "ket_qua" / "hinh"),
@@ -45,7 +45,16 @@ def _tao_cau_hinh_day_du(tmp_path: Path) -> Path:
         },
         "quy_tac_hop_nhat": {
             "cach_lay_nghe_si": "nghe_si_dau_tien",
+            "nhan_mac_dinh_thieu_the_loai": "Khac",
             "loai_tru_khi_xep_hang": ["Khac"],
+        },
+        "nhom_the_loai": {
+            "Pop": ["pop"],
+            "Rock": ["rock", "metal", "punk", "grunge"],
+            "Hip-Hop/Rap": ["hip hop", "rap", "trap"],
+            "Electronic/Dance": ["edm", "electronic", "house", "techno", "trance", "dance"],
+            "Jazz/Blues": ["jazz", "blues", "soul", "funk"],
+            "Classical/Soundtrack": ["classical", "soundtrack", "orchestra", "opera"],
         },
     }
     tep_ch = tmp_path / "cau_hinh.yaml"
@@ -91,8 +100,8 @@ def test_main_giai_doan_tat_ca_tich_hop_that(
 
     thu_muc_raw = tmp_path / "data" / "raw"
     thu_muc_raw.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(TRACKS_MAU, thu_muc_raw / "tracks_mau.csv")
-    shutil.copyfile(ARTISTS_MAU, thu_muc_raw / "artists_mau.csv")
+    shutil.copyfile(TRACKS_MAU, thu_muc_raw / "tracks.csv")
+    shutil.copyfile(ARTISTS_MAU, thu_muc_raw / "artists.csv")
 
     ma_thoat = chay.main(["--giai-doan", "tat-ca", "--cau-hinh", str(tep_ch)])
     assert ma_thoat == 0
