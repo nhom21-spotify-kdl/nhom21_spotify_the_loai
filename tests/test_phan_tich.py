@@ -1,6 +1,12 @@
-"""Kiem thu don vi cho mo-dun phan_tich.py theo chuan muc 5.5."""
+"""Kiem thu don vi cho mo-dun phan_tich.py"""
 
+import sys
 from pathlib import Path
+
+GOC = Path(__file__).resolve().parents[1]
+if str(GOC / "src") not in sys.path:
+    sys.path.insert(0, str(GOC / "src"))
+
 
 import numpy as np
 import pandas as pd
@@ -15,6 +21,7 @@ from spotify_the_loai.lop_co_so import (
 from spotify_the_loai.phan_tich import (
     BoLocDuLieu,
     BoPhanTichTheLoai,
+    PhanTichDoPhoBien,
     tong_hop,
     tra_loi_cau_hoi,
 )
@@ -41,7 +48,7 @@ def _cau_hinh_mau() -> dict:
         "cot_bat_buoc": {"tracks": ["id"], "artists": ["id"]},
         "quy_tac_hop_nhat": {
             "cach_lay_nghe_si": "nghe_si_dau_tien",
-            "loai_tru_khi_xep_hang": ["other"],
+            "loai_tru_khi_xep_hang": ["Khac"],
         },
     }
 
@@ -59,7 +66,7 @@ def _du_lieu_mau() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "nam_phat_hanh": [1970, 1970, 2020, 2020, 1970, 2020, 2020],
-            "the_loai_chinh": ["pop", "rock", "pop", "rock", "pop", "rock", "other"],
+            "the_loai_chinh": ["pop", "rock", "pop", "rock", "pop", "rock", "Khac"],
             "popularity": [50, 60, 82, 74, 54, 70, 95],
             "duration_ms": [240000, 270000, 180000, 210000, 220000, 195000, 120000],
         }
@@ -136,15 +143,70 @@ def test_tra_loi_cau_hoi_khong_sua_df_goc(
 
 
 def test_tinh_bien_dong_hai_moc() -> None:
-    """Kiem tra bang bien dong thoi luong giua hai moc thoi gian."""
+    """Kiem tra gia tri tinh tay bang bien dong thoi luong giua hai moc thoi gian."""
     bo_phan_tich = BoPhanTichTheLoai(_du_lieu_mau(), _cau_hinh_mau())
-    bang_bien_dong = bo_phan_tich.tinh_bien_dong_hai_moc()
+    bang_bien_dong = bo_phan_tich.tinh_bien_dong_hai_moc().set_index("the_loai_chinh")
 
-    assert "phan_tram_thay_doi" in bang_bien_dong.columns
-    assert set(bang_bien_dong["the_loai_chinh"]) == {"pop", "rock"}
+    assert set(bang_bien_dong.index) == {"pop", "rock"}
+    # pop: moc dau trung vi 230000 ms (3.833333 phut), moc cuoi 180000 ms (3.0 phut) -> -21.73913%
+    ky_vong = (3.0 - 230 / 60) / (230 / 60) * 100
+    assert np.isclose(bang_bien_dong.loc["pop", "phan_tram_thay_doi"], ky_vong)
+    # rock: moc dau trung vi 270000 ms (4.5 phut), moc cuoi 202500 ms (3.375 phut) -> -25.0%
+    assert np.isclose(bang_bien_dong.loc["rock", "phan_tram_thay_doi"], -25.0)
+
+
+def test_bang_thap_ky_gom_nhom_dung() -> None:
+    """Kiem tra gom nhom theo thap ky va thu tu sap xep [the_loai_chinh, thap_ky]."""
+    bo_phan_tich = BoPhanTichTheLoai(_du_lieu_mau(), _cau_hinh_mau())
+    bang_tk = bo_phan_tich.bang_thap_ky
+
+    assert list(bang_tk["thap_ky"]) == [1970, 2020, 1970, 2020]
+    assert list(bang_tk["the_loai_chinh"]) == ["pop", "pop", "rock", "rock"]
+    assert list(bang_tk["so_bai_hat"]) == [2, 1, 1, 2]
 
 
 def test_bo_loc_du_lieu_khoang_nam_sai() -> None:
     """Kiem tra nem LoiCauHinhError khi nam_bat_dau > nam_ket_thuc."""
     with pytest.raises(LoiCauHinhError):
         BoLocDuLieu(nam_bat_dau=2020, nam_ket_thuc=1970, loai_tru=[])
+
+
+def test_phan_tich_do_pho_bien_so_bai_nho_hon_mot() -> None:
+    """Kiem tra nem LoiCauHinhError khi so_bai_toi_thieu < 1."""
+    df_loc = BoLocDuLieu(1970, 2020, ["Khac"]).ap_dung(_du_lieu_mau())
+    with pytest.raises(LoiCauHinhError):
+        PhanTichDoPhoBien(df_loc, so_bai_toi_thieu=0)
+
+
+def test_tinh_bien_dong_hai_moc_khong_giao_nhau() -> None:
+    """Kiem tra nem LoiDuLieuSpotify khi khong co the loai nao xuat hien o ca hai moc."""
+    df_lech_moc = pd.DataFrame(
+        {
+            "nam_phat_hanh": [1975, 2015],
+            "the_loai_chinh": ["pop", "rock"],
+            "popularity": [60, 75],
+            "duration_ms": [210000, 190000],
+        }
+    )
+    bo = BoPhanTichTheLoai(df_lech_moc, _cau_hinh_mau())
+    with pytest.raises(LoiDuLieuSpotify):
+        _ = bo.bang_bien_dong
+
+
+def test_tra_loi_cau_hoi_bang_rong(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Bang rong phai phat LoiDuLieuSpotify."""
+    _ghi_cau_hinh_tam(tmp_path, monkeypatch)
+    with pytest.raises(LoiDuLieuSpotify):
+        tra_loi_cau_hoi(_du_lieu_mau().iloc[0:0])
+
+
+def test_tra_loi_cau_hoi_dong_hang(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Hai nhom cung diem phai duoc liet ke du."""
+    _ghi_cau_hinh_tam(tmp_path, monkeypatch)
+    tom_tat = tra_loi_cau_hoi(_du_lieu_mau().assign(popularity=50))
+    assert tom_tat["nhom_pho_bien_nhat"] == "pop, rock"
+    assert np.isclose(tom_tat["phan_tram_thay_doi (rock)"], -25.0)

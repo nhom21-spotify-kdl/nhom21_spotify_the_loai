@@ -17,14 +17,16 @@ GOC = Path(__file__).resolve().parent
 if str(GOC / "src") not in sys.path:
     sys.path.insert(0, str(GOC / "src"))
 
-from spotify_the_loai import lam_sach, nap_du_lieu, thong_ke_lam_sach, ve_bieu_do  # noqa: E402
+from spotify_the_loai.bieu_do import BoVeBieuDoSpotify  # noqa: E402
 from spotify_the_loai.cau_hinh import doc_cau_hinh  # noqa: E402
 from spotify_the_loai.hop_nhat import BoHopNhatSpotify  # noqa: E402
+from spotify_the_loai.lam_sach import BoLamSachSpotify  # noqa: E402
 from spotify_the_loai.lop_co_so import (  # noqa: E402
     LoiCauHinhError,
     LoiDuLieuSpotify,
     ThieuCotError,
 )
+from spotify_the_loai.nap import NapArtistsCsv, NapTracksCsv  # noqa: E402
 from spotify_the_loai.phan_tich import BoPhanTichTheLoai  # noqa: E402
 
 logger = logging.getLogger("chay")
@@ -76,11 +78,14 @@ def duong_dan_tuong_doi(duong_dan: str | Path) -> str:
         duong_dan: duong dan tuyet doi hoac tuong doi nam trong kho ma.
 
     Tra ve:
-        Chuoi duong dan tuong doi, dung dau gach cheo xuoi '/'.
+        Chuoi duong dan tuong doi (hoac duong dan POSIX neu nam ngoai thu muc goc).
     """
     duong_dan = Path(duong_dan)
     if duong_dan.is_absolute():
-        duong_dan = duong_dan.relative_to(GOC)
+        try:
+            duong_dan = duong_dan.relative_to(GOC)
+        except ValueError:
+            return duong_dan.as_posix()
     return duong_dan.as_posix()
 
 
@@ -151,6 +156,21 @@ def danh_sach_nguon(cau_hinh: dict) -> list[dict[str, str]]:
     ]
 
 
+def nap_nguon(cau_hinh: dict, ten: str) -> pd.DataFrame:
+    """Nap mot nguon theo dung cau hinh duoc truyen qua --cau-hinh.
+
+    Tham so:
+        cau_hinh: tu dien cau hinh.
+        ten: 'tracks' hoac 'artists'.
+
+    Tra ve:
+        Bang du lieu tho.
+    """
+    lop_nap = {"tracks": NapTracksCsv, "artists": NapArtistsCsv}[ten]
+    duong_dan = GOC / cau_hinh["duong_dan"][f"{ten}_tho"]
+    return lop_nap(duong_dan, cau_hinh["cot_bat_buoc"][ten]).doc_du_lieu()
+
+
 def giai_doan_nap(cau_hinh: dict) -> dict[str, object]:
     """Nap tung nguon du lieu tho de kiem tra duong dan va luoc do cot.
 
@@ -163,7 +183,7 @@ def giai_doan_nap(cau_hinh: dict) -> dict[str, object]:
     cac_nguon = danh_sach_nguon(cau_hinh)
     tong_dong = 0
     for nguon in cac_nguon:
-        df = nap_du_lieu(GOC / nguon["duong_dan"])
+        df = nap_nguon(cau_hinh, nguon["ten"])
         tong_dong += len(df)
         logger.info(
             "Nap %s: vao=%d, ra=%d, loai=0 (so cot=%d)",
@@ -185,8 +205,8 @@ def giai_doan_lam_sach(cau_hinh: dict) -> dict[str, object]:
         Tu dien cap nhat so_dong_tho, so_dong_sach va thong_ke_lam_sach.
     """
     duong_dan = cau_hinh["duong_dan"]
-    df_tracks = nap_du_lieu(GOC / duong_dan["tracks_tho"])
-    df_artists = nap_du_lieu(GOC / duong_dan["artists_tho"])
+    df_tracks = nap_nguon(cau_hinh, "tracks")
+    df_artists = nap_nguon(cau_hinh, "artists")
     so_dong_tho = len(df_tracks) + len(df_artists)
 
     bo_hop_nhat = BoHopNhatSpotify(cau_hinh)
@@ -203,8 +223,9 @@ def giai_doan_lam_sach(cau_hinh: dict) -> dict[str, object]:
     trung_gian.parent.mkdir(parents=True, exist_ok=True)
     df_hop_nhat.to_csv(trung_gian, index=False, encoding="utf-8")
 
-    df_sach = lam_sach(df_hop_nhat)
-    thong_ke = thong_ke_lam_sach(df_hop_nhat, df_sach)
+    bo_lam_sach = BoLamSachSpotify(cau_hinh)
+    df_sach = bo_lam_sach.lam_sach(df_hop_nhat)
+    thong_ke = bo_lam_sach.thong_ke_lam_sach(df_hop_nhat, df_sach)
 
     tep_sach = GOC / duong_dan["du_lieu_sach"]
     tep_sach.parent.mkdir(parents=True, exist_ok=True)
@@ -274,7 +295,10 @@ def giai_doan_bieu_do(cau_hinh: dict) -> dict[str, object]:
     df = doc_du_lieu_sach(cau_hinh)
     thu_muc = GOC / cau_hinh["duong_dan"]["thu_muc_hinh"]
     thu_muc.mkdir(parents=True, exist_ok=True)
-    cac_hinh = ve_bieu_do(df, thu_muc)
+    bo_ve = BoVeBieuDoSpotify(
+        BoPhanTichTheLoai(df, cau_hinh), int(cau_hinh["bieu_do"]["dpi"])
+    )
+    cac_hinh = bo_ve.ve_tat_ca(thu_muc)
     logger.info("Bieu do: vao=%d, xuat=%d hinh", len(df), len(cac_hinh))
     return {"hinh": [duong_dan_tuong_doi(hinh) for hinh in cac_hinh]}
 
@@ -373,6 +397,9 @@ def main(argv: list[str] | None = None) -> int:
         cau_hinh_nhat_ky(GOC / duong_dan["nhat_ky_log"])
 
         du_an = cau_hinh["du_an"]
+        thieu = [k for k in ("nhom", "thanh_vien", "cau_hoi") if k not in du_an]
+        if thieu:
+            raise LoiCauHinhError(f"{duong_cau_hinh.name}: muc du_an thieu {thieu}")
         seed = int(du_an["seed"])
         random.seed(seed)
         np.random.seed(seed)
