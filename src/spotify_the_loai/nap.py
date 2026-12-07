@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from .lop_co_so import BoNapNguon, LoiCauHinhError
 from .cau_hinh import doc_cau_hinh
+from .lop_co_so import BoNapNguon, LoiCauHinhError
 
 
 class NapTracksCsv(BoNapNguon):

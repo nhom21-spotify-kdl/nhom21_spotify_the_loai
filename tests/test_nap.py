@@ -1,11 +1,16 @@
 """Kiem tra thu cac lop va ham nap du lieu"""
 
+import sys
+from pathlib import Path
+
 import pytest
 
-from src.spotify_the_loai.cau_hinh import doc_cau_hinh
-from src.spotify_the_loai.lop_co_so import (
-    BoNapNguon, LoiDuLieuSpotify, ThieuCotError, LoiCauHinhError)
-from src.spotify_the_loai.nap import NapArtistsCsv, NapTracksCsv, nap_du_lieu
+GOC = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(GOC/"src"))
+
+from spotify_the_loai.cau_hinh import doc_cau_hinh
+from spotify_the_loai.lop_co_so import BoNapNguon, LoiCauHinhError, LoiDuLieuSpotify, ThieuCotError
+from spotify_the_loai.nap import NapArtistsCsv, NapTracksCsv, nap_du_lieu
 
 
 def test_nap_tracks_binh_thuong(tmp_path):
