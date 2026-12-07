@@ -1,8 +1,14 @@
-"""Kiem thu giao dien dong lenh chay.py va khuon tep tom_tat.json ."""
+"""Kiem thu giao dien dong lenh chay.py va khuon tep tom_tat.json."""
 
 import json
 import shutil
+import sys
 from pathlib import Path
+
+GOC = Path(__file__).resolve().parents[1]
+for duong_dan in (GOC, GOC / "src"):
+    if str(duong_dan) not in sys.path:
+        sys.path.insert(0, str(duong_dan))
 
 import pytest
 import yaml
@@ -19,19 +25,19 @@ def _tao_cau_hinh_day_du(tmp_path: Path) -> Path:
     cau_hinh = {
         "du_an": {
             "nhom": "21",
-            "thanh_vien": ["25280092", "25280080", "25280029"],
+            "thanh_vien": ["25280029", "25280080", "25280089", "25280092"],
             "cau_hoi": "Do pho bien trung vi va thoi luong bai hat thay doi the nao?",
             "seed": 2026,
         },
         "duong_dan": {
-            "tracks_tho": str(tmp_path / "data" / "raw" / "tracks.csv"),
-            "artists_tho": str(tmp_path / "data" / "raw" / "artists.csv"),
-            "du_lieu_trung_gian": str(tmp_path / "data" / "interim" / "hop_nhat.csv"),
-            "du_lieu_sach": str(tmp_path / "data" / "processed" / "sach.csv"),
-            "thu_muc_hinh": str(tmp_path / "ket_qua" / "hinh"),
-            "thu_muc_bang": str(tmp_path / "ket_qua" / "bang"),
-            "tom_tat_json": str(tmp_path / "ket_qua" / "tom_tat.json"),
-            "nhat_ky_log": str(tmp_path / "ket_qua" / "nhat_ky.log"),
+            "tracks_tho": "data/raw/tracks.csv",
+            "artists_tho": "data/raw/artists.csv",
+            "du_lieu_trung_gian": "data/interim/hop_nhat.csv",
+            "du_lieu_sach": "data/processed/sach.csv",
+            "thu_muc_hinh": "ket_qua/hinh",
+            "thu_muc_bang": "ket_qua/bang",
+            "tom_tat_json": "ket_qua/tom_tat.json",
+            "nhat_ky_log": "ket_qua/nhat_ky.log",
         },
         "loc_thoi_gian": {
             "nam_bat_dau": 1970,
@@ -48,6 +54,7 @@ def _tao_cau_hinh_day_du(tmp_path: Path) -> Path:
             "nhan_mac_dinh_thieu_the_loai": "Khac",
             "loai_tru_khi_xep_hang": ["Khac"],
         },
+        "bieu_do": {"dpi": 150},
         "nhom_the_loai": {
             "Pop": ["pop"],
             "Rock": ["rock", "metal", "punk", "grunge"],
@@ -78,8 +85,11 @@ def test_main_thieu_tep_cau_hinh(tmp_path: Path) -> None:
     assert ma_thoat == 1
 
 
-def test_main_thieu_khoa_du_an_trong_cau_hinh(tmp_path: Path) -> None:
+def test_main_thieu_khoa_du_an_trong_cau_hinh(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     """Kiem tra bao loi khi cau_hinh.yaml thieu khoa nhom/thanh_vien/cau_hoi."""
+    monkeypatch.setattr(chay, "GOC", tmp_path)
     tep_ch = _tao_cau_hinh_day_du(tmp_path)
     with open(tep_ch, encoding="utf-8") as tep:
         du_lieu = yaml.safe_load(tep)
@@ -89,6 +99,7 @@ def test_main_thieu_khoa_du_an_trong_cau_hinh(tmp_path: Path) -> None:
 
     ma_thoat = chay.main(["--giai-doan", "phan-tich", "--cau-hinh", str(tep_ch)])
     assert ma_thoat == 1
+    assert "nhom" in capsys.readouterr().err
 
 
 def test_main_giai_doan_tat_ca_tich_hop_that(
@@ -118,5 +129,12 @@ def test_main_giai_doan_tat_ca_tich_hop_that(
         tom_tat = json.load(tep)
     assert list(tom_tat.keys()) == chay.CAC_KHOA_TOM_TAT
     assert tom_tat["nhom"] == "21"
+    assert len(tom_tat["thanh_vien"]) == 4
     assert tom_tat["seed"] == 2026
     assert len(tom_tat["bang"]) == 3
+    assert len(tom_tat["hinh"]) == 3
+    for duong_hinh in tom_tat["hinh"]:
+        assert (tmp_path / duong_hinh).is_file()
+
+    noi_dung_log = tep_log.read_text(encoding="utf-8")
+    assert "vao=" in noi_dung_log and "ra=" in noi_dung_log
