@@ -1,9 +1,14 @@
 """Mo-dun hop nhat du lieu bai hat (tracks) va nghe si (artists)."""
 
 import ast
+import logging
+import re
 from typing import Any
 import pandas as pd
 from .lop_co_so import LoiCauHinhError, LoiDuLieuSpotify, ThieuCotError
+
+logger = logging.getLogger(__name__)
+TU_KHOA_CAN_RANH_GIOI = {"rap", "trap"}
 
 
 class BoHopNhatSpotify:
@@ -94,8 +99,13 @@ class BoHopNhatSpotify:
 
         van_ban = " ".join(str(g).lower() for g in ds_genres)
         for nhom, tu_khoa in self._nhom_the_loai.items():
-            if any(str(tk).lower() in van_ban for tk in tu_khoa):
-                return nhom
+            for tk in tu_khoa:
+                tu = str(tk).lower()
+                if tu in TU_KHOA_CAN_RANH_GIOI:
+                    if re.search(rf"(?<![a-z]){re.escape(tu)}(?![a-z])", van_ban):
+                        return nhom
+                elif tu in van_ban:
+                    return nhom
         return self._nhan_mac_dinh
 
     def _kiem_tra_dau_vao(
@@ -175,11 +185,18 @@ class BoHopNhatSpotify:
 
         so_khop = int(ket_qua["_artist_id_tam"].notna().sum())
         tong = int(len(ket_qua))
+        khong_khop = tong - so_khop
         self._thong_ke_khop = {
             "tong_bai_hat": tong,
             "khop_nghe_si": so_khop,
-            "khong_khop_nghe_si": tong - so_khop,
+            "khong_khop_nghe_si": khong_khop,
         }
+        logger.info(
+            "Hop nhat tracks-artists: tong=%d, khop=%d, khong_khop=%d",
+            tong,
+            so_khop,
+            khong_khop,
+        )
 
         ket_qua["the_loai_chinh"] = ket_qua["the_loai_chinh"].fillna(
             self._nhan_mac_dinh
