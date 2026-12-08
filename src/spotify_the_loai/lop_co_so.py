@@ -7,26 +7,26 @@ import pandas as pd
 
 
 class LoiDuLieuSpotify(Exception):
-    """Lop ngoai le goc cua du an, moi loi nghiep vu deu ke thua tu lop nay"""
+    """Lop ngoai le goc cua du an, moi loi nghiep vu deu ke thua tu lop nay."""
 
 
 class ThieuCotError(LoiDuLieuSpotify):
-    """Bang du lieu thieu mot hoac nhieu cot bat buoc"""
+    """Bang du lieu thieu mot hoac nhieu cot bat buoc."""
 
 
 class LoiCauHinhError(LoiDuLieuSpotify):
-    """Tep cau hinh thieu khoa hoac co gia tri khong hop le"""
+    """Tep cau hinh thieu khoa hoac co gia tri khong hop le."""
 
 
 class BoNapNguon(ABC):
-    """Kiem tra tep va nap du lieu tho thanh DataFrame"""
+    """Lop truu tuong kiem tra tep va nap du lieu tho thanh DataFrame."""
 
     def __init__(self, duong_dan: str | Path, cot_bat_buoc: list[str]) -> None:
-        """Khoi tao bo nap nhan duong dan va danh sach cot tu ben ngoai
+        """Khoi tao bo nap nhan duong dan va danh sach cot bat buoc.
 
         Tham so:
-            duong_dan: duong dan toi tep du lieu
-            cot_bat_buoc: danh sach cac cot bat buoc trong tep
+            duong_dan: duong dan toi tep du lieu.
+            cot_bat_buoc: danh sach cac cot bat buoc trong tep.
         """
         self.duong_dan = Path(duong_dan)
         self.cot_bat_buoc = cot_bat_buoc
@@ -35,37 +35,39 @@ class BoNapNguon(ABC):
         """Kiem tra tep co ton tai.
 
         Tra ve:
-            None
+            None.
 
         Ngoai le:
-            LoiDuLieuSpotify khi khong tim thay tep
+            LoiDuLieuSpotify khi khong tim thay tep.
         """
         if not self.duong_dan.is_file():
-            raise LoiDuLieuSpotify(f"Khong tim thay {self.duong_dan} !")
+            raise LoiDuLieuSpotify(f"Khong tim thay tep du lieu {self.duong_dan} !")
 
-    def kiem_tra_cot(self, bang_du_lieu: pd.DataFrame) -> None:
-        """Kiem tra bang da co du cot bat buoc
+    def kiem_tra_bang(self, bang_du_lieu: pd.DataFrame) -> None:
+        """Kiem tra bang du cot bat buoc, khong rong, khong co cot toan gia tri thieu (NaN).
 
         Tham so:
-            bang_du_lieu: bang du lieu vua doc
-
-        Tra ve:
-            None
+            bang_du_lieu: bang du lieu vua doc.
 
         Ngoai le:
-            ThieuCotError khi co >= 1 cot bat buoc bi thieu
+            LoiDuLieuSpotify: khi bang rong hoac cot bat buoc toan gia tri thieu.
+            ThieuCotError: khi thieu it nhat mot cot bat buoc.
         """
-        thieu = []
+        if bang_du_lieu.empty:
+            raise LoiDuLieuSpotify(f"Tep du lieu rong: {self.duong_dan}")
+        
+        thieu = [cot for cot in self.cot_bat_buoc if cot not in bang_du_lieu.columns]
+        if thieu:
+            raise ThieuCotError(f"{self.duong_dan} thieu cot: {thieu}")
+        
         for cot in self.cot_bat_buoc:
-            if cot not in bang_du_lieu.columns:
-                thieu.append(cot)
-        if len(thieu) != 0:
-            raise ThieuCotError(f"{self.duong_dan} thieu cot: {thieu} !")
+            if bang_du_lieu[cot].isna().all():
+                raise LoiDuLieuSpotify(f"{self.duong_dan}: cot '{cot}' toan gia tri thieu.")
 
     @abstractmethod
     def doc_du_lieu(self) -> pd.DataFrame:
-        """Doc tep va tra ve bang da kiem tra cot
+        """Doc tep va tra ve bang da kiem tra cot.
 
         Tra ve:
-            DataFrame chua du lieu tho cua tep
+            DataFrame chua du lieu tho da chuan hoa so bo.
         """
