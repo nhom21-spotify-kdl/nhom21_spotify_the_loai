@@ -199,6 +199,54 @@ class BoVeBieuDoSpotify:
         plt.close(fig)
         return tep_ra
 
+    def ve_phan_phoi_hai_moc(self, thu_muc_ra: Path) -> Path:
+        """Ve bieu do hop so sanh phan phoi thoi luong (phut) giua hai moc thoi gian.
+
+        Tham so:
+            thu_muc_ra: thu muc dich de luu tep PNG.
+
+        Tra ve:
+            Duong dan tep PNG da luu.
+        """
+        loc_tg = self.cau_hinh.get("loc_thoi_gian", {})
+        moc_cu = loc_tg.get("moc_qua_khu", [1970, 1979])
+        moc_moi = loc_tg.get("moc_hien_tai", [2010, 2020])
+
+        df_cu = self.df[self.df["nam_phat_hanh"].between(moc_cu[0], moc_cu[1])]
+        df_moi = self.df[self.df["nam_phat_hanh"].between(moc_moi[0], moc_moi[1])]
+
+        du_lieu_cu = df_cu["thoi_luong_phut"].dropna().tolist() or [0.0]
+        du_lieu_moi = df_moi["thoi_luong_phut"].dropna().tolist() or [0.0]
+        nhan_moc = [
+            f"{moc_cu[0]}-{moc_cu[1]}",
+            f"{moc_moi[0]}-{moc_moi[1]}",
+        ]
+
+        fig, ax = plt.subplots(figsize=(8, 5))
+        hop = ax.boxplot(
+            [du_lieu_cu, du_lieu_moi],
+            tick_labels=nhan_moc,
+            patch_artist=True,
+            showfliers=False,
+        )
+        mau_hop = ["#4285f4", "#1db954"]
+        for patch, mau in zip(hop["boxes"], mau_hop):
+            patch.set_facecolor(mau)
+            patch.set_alpha(0.75)
+
+        ax.set_ylim(bottom=0)
+        ax.set_xlabel("Giai doan phat hanh")
+        ax.set_ylabel("Thoi luong bai hat (phut)")
+        ax.set_title("Phan phoi thoi luong bai hat giua hai moc thoi gian")
+        ax.legend(hop["boxes"], nhan_moc, loc="upper right")
+        ax.grid(axis="y", linestyle="--", alpha=0.4)
+
+        tep_ra = thu_muc_ra / "h3_phan_phoi_hai_moc.png"
+        fig.tight_layout()
+        fig.savefig(tep_ra, dpi=150)
+        plt.close(fig)
+        return tep_ra
+
     def xuat_tat_ca(self, thu_muc_ra: str | Path) -> list[Path]:
         """Ve va luu tat ca bieu do vao thu muc dich.
 
@@ -213,6 +261,7 @@ class BoVeBieuDoSpotify:
         return [
             self.ve_pho_bien_theo_the_loai(thu_muc),
             self.ve_thoi_luong_hai_giai_doan(thu_muc),
+            self.ve_phan_phoi_hai_moc(thu_muc),
         ]
 
 

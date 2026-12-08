@@ -32,7 +32,7 @@ def test_ve_bieu_do_tao_tep_png(tmp_path: Path) -> None:
     df_mau = _du_lieu_sach_mau()
     ket_qua = ve_bieu_do(df_mau, tmp_path)
 
-    assert len(ket_qua) == 2
+    assert len(ket_qua) == 3
     for tep in ket_qua:
         assert tep.exists()
         assert tep.suffix == ".png"
