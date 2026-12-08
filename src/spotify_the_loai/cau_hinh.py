@@ -14,7 +14,8 @@ KHOA_BAT_BUOC = {
         "tom_tat_json", "nhat_ky_log"],
     "loc_thoi_gian": ["nam_bat_dau", "nam_ket_thuc", "moc_qua_khu", "moc_hien_tai"],
     "cot_bat_buoc": ["tracks", "artists"],
-    "quy_tac_hop_nhat": ["cach_lay_nghe_si"],
+    "quy_tac_hop_nhat": ["cach_lay_nghe_si", "loai_tru_khi_xep_hang"],
+    "bieu_do": ["dpi"]
 }
 
 

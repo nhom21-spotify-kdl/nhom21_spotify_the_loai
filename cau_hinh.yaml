@@ -36,3 +36,10 @@ nhom_the_loai:
   Electronic/Dance: ["edm", "electronic", "house", "techno", "trance", "dance"]
   Jazz/Blues: ["jazz", "blues", "soul", "funk"]
   Classical/Soundtrack: ["classical", "soundtrack", "orchestra", "opera"]
+
+ngoai_le_the_loai: ["therapy", "vibraphone", "grand rapids", "rapa nui"]
+
+khoa_trung_noi_dung: ["name", "artists", "duration_ms"]
+
+bieu_do:
+  dpi: 150
