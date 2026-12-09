@@ -147,7 +147,7 @@ def danh_sach_nguon(cau_hinh: dict) -> list[dict[str, str]]:
     Tra ve:
         Danh sach tu dien {ten, loai, duong_dan} dung cho tom_tat.json.
     """
-    if "nguon_du_lieu" in cau_hinh and cau_hinh["nguon_du_lieu"]:
+    if cau_hinh.get("nguon_du_lieu"):
         return list(cau_hinh["nguon_du_lieu"])
     duong_dan = cau_hinh["duong_dan"]
     return [
@@ -332,16 +332,17 @@ def tao_bo_doc_tham_so() -> argparse.ArgumentParser:
     return bo_doc
 
 
-def cau_hinh_nhat_ky(duong_dan: Path) -> None:
-    """Cau hinh logging ghi de vao tep UTF-8 cho lan chay hien tai.
+def cau_hinh_nhat_ky(duong_dan: Path, che_do_ghi: str = "w") -> None:
+    """Cau hinh logging ghi vao tep UTF-8 cho lan chay hien tai.
 
     Tham so:
         duong_dan: duong dan tuyet doi toi ket_qua/nhat_ky.log.
+        che_do_ghi: 'w' khi chay tat-ca, 'a' khi chay tung giai doan le.
     """
     duong_dan.parent.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         filename=duong_dan,
-        filemode="w",
+        filemode=che_do_ghi,
         encoding="utf-8",
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -394,7 +395,8 @@ def main(argv: list[str] | None = None) -> int:
 
         cau_hinh = doc_cau_hinh(duong_cau_hinh)
         duong_dan = cau_hinh["duong_dan"]
-        cau_hinh_nhat_ky(GOC / duong_dan["nhat_ky_log"])
+        che_do = "w" if tham_so.giai_doan == "tat-ca" else "a"
+        cau_hinh_nhat_ky(GOC / duong_dan["nhat_ky_log"], che_do)
 
         du_an = cau_hinh["du_an"]
         thieu = [k for k in ("nhom", "thanh_vien", "cau_hoi") if k not in du_an]
@@ -425,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[loi] {type(loi).__name__}: {loi}", file=sys.stderr)
         return 1
     except Exception as loi:  # pylint: disable=broad-exception-caught
-        logger.exception("Loi khong mong doi: %s", loi)
+        logger.exception("Loi khong mong doi")
         print(f"[loi] {type(loi).__name__}: {loi}", file=sys.stderr)
         return 1
 

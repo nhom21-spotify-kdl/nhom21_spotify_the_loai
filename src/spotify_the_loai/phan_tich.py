@@ -24,6 +24,7 @@ DO_RONG_THAP_KY = 10
 
 class PhanTichCoSo(ABC):
     """Giao dien chung cho mot phep phan tich tren bang du lieu da loc.
+
     Moi lop con chi lo mot phep phan tich va tra ve mot bang ket qua.
     """
 
@@ -64,7 +65,7 @@ class BoLocDuLieu:
             loai_tru: cac nhom the loai khong dua vao phan tich.
 
         Ngoai le:
-            LoiCauHinhError: khi nam_bat_dau lon hon nam_ket_thuc.
+            LoiCauHinhError: khi nam_bat_dau lon hon nam ket thuc.
         """
         if nam_bat_dau > nam_ket_thuc:
             raise LoiCauHinhError(
@@ -307,7 +308,7 @@ class PhanTichBienDongThoiLuong(PhanTichCoSo):
 
         Ngoai le:
             LoiDuLieuSpotify: khi khong co the loai nao xuat hien o ca hai moc
-                hoac co the loai co thoi luong trung vi moc dau bang 0.
+                hoac co the loai co thoi luong trung vi moc dau <= 0.
         """
         bang = pd.DataFrame(
             {
@@ -433,6 +434,21 @@ class BoPhanTichTheLoai:
         return f"BoPhanTichTheLoai(nam={self._bo_loc.khoang_nam}, so_dong={len(self)})"
 
     @property
+    def bo_loc(self) -> BoLocDuLieu:
+        """Doi tuong BoLocDuLieu dang dung de loc du lieu."""
+        return self._bo_loc
+
+    @property
+    def cau_hinh(self) -> dict:
+        """Ban sao tu dien cau hinh dang ap dung."""
+        return dict(self._cau_hinh)
+
+    @property
+    def df_da_loc(self) -> pd.DataFrame:
+        """Ban sao bang du lieu da loc, de ben ngoai khong sua duoc du lieu ben trong."""
+        return self._df_loc.copy()
+
+    @property
     def bang_the_loai(self) -> pd.DataFrame:
         """Bang thong ke theo the loai (tinh mot lan roi dung lai)."""
         if self._bang_the_loai is None:
@@ -535,12 +551,15 @@ class BoPhanTichTheLoai:
         return ket_qua
 
 
-def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
+def tong_hop(
+    df: pd.DataFrame, theo: list[str], cau_hinh: dict | None = None
+) -> pd.DataFrame:
     """Tong hop so lieu theo cac cot duoc chi dinh.
 
     Tham so:
         df: bang du lieu da lam sach.
         theo: danh sach ten cot dung de nhom.
+        cau_hinh: tu dien cau hinh tuy chon; None thi doc tu cau_hinh.yaml.
 
     Tra ve:
         Bang moi, moi dong la mot nhom, kem cac cot thong ke mo ta.
@@ -548,14 +567,18 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
     Ngoai le:
         ThieuCotError: khi mot ten cot trong `theo` khong co trong df.
     """
-    return BoPhanTichTheLoai(df, doc_cau_hinh()).tong_hop_theo(theo)
+    cfg = cau_hinh if cau_hinh is not None else doc_cau_hinh()
+    return BoPhanTichTheLoai(df, cfg).tong_hop_theo(theo)
 
 
-def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
+def tra_loi_cau_hoi(
+    df: pd.DataFrame, cau_hinh: dict | None = None
+) -> dict[str, object]:
     """Tra loi cau hoi phan tich bang cac con so chinh.
 
     Tham so:
         df: bang du lieu da lam sach.
+        cau_hinh: tu dien cau hinh tuy chon; None thi doc tu cau_hinh.yaml.
 
     Tra ve:
         Tu dien cac so lieu chinh, dung cho khoa "ket_qua" trong tom_tat.json.
@@ -563,4 +586,5 @@ def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
     Ngoai le:
         LoiDuLieuSpotify: khi du lieu hoac cau hinh khong hop le.
     """
-    return BoPhanTichTheLoai(df, doc_cau_hinh()).phan_tich_tong_hop()
+    cfg = cau_hinh if cau_hinh is not None else doc_cau_hinh()
+    return BoPhanTichTheLoai(df, cfg).phan_tich_tong_hop()
