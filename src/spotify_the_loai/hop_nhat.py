@@ -2,13 +2,11 @@
 
 import ast
 import logging
-import re
 from typing import Any
 import pandas as pd
 from .lop_co_so import LoiCauHinhError, LoiDuLieuSpotify, ThieuCotError
 
 logger = logging.getLogger(__name__)
-TU_KHOA_CAN_RANH_GIOI = {"rap", "trap"}
 
 
 class BoHopNhatSpotify:
@@ -41,6 +39,9 @@ class BoHopNhatSpotify:
         self._nhan_mac_dinh: str = str(
             quy_tac.get("nhan_mac_dinh_thieu_the_loai", "Khac")
         )
+        self._ngoai_le_the_loai: list[str] = [
+            str(x).lower() for x in cau_hinh.get("ngoai_le_the_loai", [])
+        ]
         self._thong_ke_khop: dict[str, int] = {}
 
     def __repr__(self) -> str:
@@ -98,14 +99,12 @@ class BoHopNhatSpotify:
             return self._nhan_mac_dinh
 
         van_ban = " ".join(str(g).lower() for g in ds_genres)
+        for cum_ngoai_le in self._ngoai_le_the_loai:
+            if cum_ngoai_le:
+                van_ban = van_ban.replace(cum_ngoai_le, " ")
         for nhom, tu_khoa in self._nhom_the_loai.items():
-            for tk in tu_khoa:
-                tu = str(tk).lower()
-                if tu in TU_KHOA_CAN_RANH_GIOI:
-                    if re.search(rf"(?<![a-z]){re.escape(tu)}(?![a-z])", van_ban):
-                        return nhom
-                elif tu in van_ban:
-                    return nhom
+            if any(str(tk).lower() in van_ban for tk in tu_khoa):
+                return nhom
         return self._nhan_mac_dinh
 
     def _kiem_tra_dau_vao(

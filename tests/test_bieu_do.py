@@ -68,3 +68,25 @@ def test_ve_bieu_do_khong_sua_dau_vao(tmp_path: Path) -> None:
 
     _ = BoVeBieuDoSpotify(df_mau).xuat_tat_ca(tmp_path)
     pd.testing.assert_frame_equal(df_mau, df_ban_dau)
+
+
+def test_ve_bieu_do_tu_bo_phan_tich(tmp_path: Path) -> None:
+    """Tuong thich voi chay.py khi truyen doi tuong BoPhanTichTheLoai va dpi."""
+
+    class _GiaLapPhanTich:
+        def __init__(self, df: pd.DataFrame) -> None:
+            self._df_loc = df
+            self._cau_hinh = {
+                "loc_thoi_gian": {
+                    "nam_bat_dau": 1970,
+                    "nam_ket_thuc": 2020,
+                    "moc_qua_khu": [1970, 1979],
+                    "moc_hien_tai": [2010, 2020],
+                }
+            }
+
+    ket_qua = BoVeBieuDoSpotify(_GiaLapPhanTich(_du_lieu_sach_mau()), 150).ve_tat_ca(
+        tmp_path
+    )
+    assert len(ket_qua) == 3
+    assert all(tep.exists() for tep in ket_qua)
