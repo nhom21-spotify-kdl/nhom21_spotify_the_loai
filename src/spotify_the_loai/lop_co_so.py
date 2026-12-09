@@ -64,6 +64,27 @@ class BoNapNguon(ABC):
             if bang_du_lieu[cot].isna().all():
                 raise LoiDuLieuSpotify(f"{self.duong_dan}: cot '{cot}' toan gia tri thieu.")
 
+    def _doc_csv(self, kieu_cot: dict[str, type]) -> pd.DataFrame:
+        """Doc tep CSV theo kieu cot rieng cua tung nguon roi kiem tra bang.
+
+        Tham so:
+            kieu_cot: ten cot can doc o dang chuoi, rieng cua tung tep.
+
+        Tra ve:
+            DataFrame du lieu tho, chua lam sach.
+
+        Ngoai le:
+            LoiDuLieuSpotify: khi khong co tep, tep rong hoac sai dinh dang CSV.
+            ThieuCotError: khi thieu cot bat buoc.
+        """
+        self.kiem_tra_tep()
+        try:
+            bang = pd.read_csv(self.duong_dan, dtype=kieu_cot)
+        except (pd.errors.EmptyDataError, pd.errors.ParserError) as loi:
+            raise LoiDuLieuSpotify(f"{self.duong_dan} rong hoac sai dinh dang CSV") from loi
+        self.kiem_tra_bang(bang)
+        return bang
+
     @abstractmethod
     def doc_du_lieu(self) -> pd.DataFrame:
         """Doc tep va tra ve bang da kiem tra cot.

@@ -15,7 +15,7 @@ KHOA_BAT_BUOC = {
     "loc_thoi_gian": ["nam_bat_dau", "nam_ket_thuc", "moc_qua_khu", "moc_hien_tai"],
     "cot_bat_buoc": ["tracks", "artists"],
     "quy_tac_hop_nhat": ["cach_lay_nghe_si", "loai_tru_khi_xep_hang"],
-    "bieu_do": ["dpi"]
+    "bieu_do": ["dpi"],
 }
 
 
@@ -48,6 +48,11 @@ def doc_cau_hinh(duong_dan: str | Path = "cau_hinh.yaml") -> dict:
     for key, cac_khoa in KHOA_BAT_BUOC.items():
         if key not in cau_hinh:
             raise LoiCauHinhError(f"{duong_dan} thieu {key}")
+
+        if not isinstance(cau_hinh[key], dict) or not cau_hinh[key]:
+            raise LoiCauHinhError(
+                f"{duong_dan}: muc '{key}' rong hoac khong dung dinh dang"
+            )
 
         khoa_thieu = [khoa for khoa in cac_khoa if khoa not in cau_hinh[key]]
 
