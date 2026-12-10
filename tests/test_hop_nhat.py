@@ -1,5 +1,6 @@
 """Kiem thu don vi cho mo-dun hop_nhat (BoHopNhatSpotify)."""
 
+import logging
 import sys
 from pathlib import Path
 
@@ -166,3 +167,28 @@ def test_hop_nhat_cau_hinh_cach_lay_nghe_si_khong_hop_le(cau_hinh_mau: dict) -> 
     cau_hinh_sai["quy_tac_hop_nhat"] = {"cach_lay_nghe_si": "khong_hop_le"}
     with pytest.raises(LoiCauHinhError):
         BoHopNhatSpotify(cau_hinh_sai)
+
+
+def test_phan_loai_ngoai_le_tu_khoa_rap(cau_hinh_mau: dict) -> None:
+    """Kiem tra 4 the loai chua chuoi 'rap' nhung khong phai Hip-Hop/Rap."""
+    bo_hop_nhat = BoHopNhatSpotify(cau_hinh_mau)
+    assert bo_hop_nhat.phan_loai_the_loai("['grand rapids indie']") == "Khac"
+    assert bo_hop_nhat.phan_loai_the_loai("['musica rapa nui']") == "Khac"
+    assert bo_hop_nhat.phan_loai_the_loai("['therapy']") == "Khac"
+    assert bo_hop_nhat.phan_loai_the_loai("['jazz vibraphone']") == "Jazz/Blues"
+    assert bo_hop_nhat.phan_loai_the_loai("['j-rap']") == "Hip-Hop/Rap"
+    assert bo_hop_nhat.phan_loai_the_loai("['gangsta rap']") == "Hip-Hop/Rap"
+    assert bo_hop_nhat.phan_loai_the_loai("['suomirap']") == "Hip-Hop/Rap"
+
+
+def test_hop_nhat_ghi_nhat_ky_khong_khop(
+    cau_hinh_mau: dict,
+    du_lieu_mau: tuple[pd.DataFrame, pd.DataFrame],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Dam bao hop_nhat ghi log so bai hat khong khop khoa nghe si."""
+    tracks_df, artists_df = du_lieu_mau
+    bo_hop_nhat = BoHopNhatSpotify(cau_hinh_mau)
+    with caplog.at_level(logging.INFO):
+        _ = bo_hop_nhat.hop_nhat(tracks_df, artists_df)
+    assert "khong_khop=2" in caplog.text

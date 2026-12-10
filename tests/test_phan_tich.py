@@ -7,7 +7,6 @@ GOC = Path(__file__).resolve().parents[1]
 if str(GOC / "src") not in sys.path:
     sys.path.insert(0, str(GOC / "src"))
 
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -34,6 +33,8 @@ def _cau_hinh_mau() -> dict:
         "duong_dan": {
             "tracks_tho": "data/raw/tracks.csv",
             "artists_tho": "data/raw/artists.csv",
+            "du_lieu_trung_gian": "data/interim/hop_nhat.csv",
+            "du_lieu_sach": "data/processed/sach.csv",
             "thu_muc_hinh": "ket_qua/hinh",
             "thu_muc_bang": "ket_qua/bang",
             "tom_tat_json": "ket_qua/tom_tat.json",
@@ -50,6 +51,11 @@ def _cau_hinh_mau() -> dict:
             "cach_lay_nghe_si": "nghe_si_dau_tien",
             "loai_tru_khi_xep_hang": ["Khac"],
         },
+        "nhom_the_loai": {
+            "Pop": ["pop"],
+            "Rock": ["rock"],
+        },
+        "bieu_do": {"dpi": 150},
     }
 
 
