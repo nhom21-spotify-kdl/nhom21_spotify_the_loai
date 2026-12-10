@@ -1,11 +1,11 @@
 """Mo-dun lam sach bang du lieu Spotify da hop nhat."""
 
-import ast
 import re
 from typing import Any
 
 import pandas as pd
 
+from .cau_hinh import doc_cau_hinh
 from .lop_co_so import LoiCauHinhError, LoiDuLieuSpotify, ThieuCotError
 
 
@@ -19,7 +19,7 @@ class BoLamSachSpotify:
     COT_THE_LOAI = "the_loai_chinh"
     COT_NAM = "nam_phat_hanh"
     COT_LOI = (COT_ID, COT_NGAY, COT_POPULARITY, COT_THOI_LUONG)
-    
+
     def __init__(self, cau_hinh: dict[str, Any]) -> None:
         """Khoi tao bo lam sach tu tu dien cau hinh du an.
 
@@ -53,7 +53,7 @@ class BoLamSachSpotify:
             f"BoLamSachSpotify(so_nhom={len(self._nhom_the_loai)}, "
             f"nhan_mac_dinh='{self._nhan_mac_dinh}', so_ban_ghi={len(self)})"
         )
-        
+
     @staticmethod
     def trich_nam(chuoi_ngay: object) -> int | None:
         """Trich nam phat hanh tu gia tri release_date.
@@ -78,31 +78,7 @@ class BoLamSachSpotify:
         if ngay is not None and not 1 <= int(ngay) <= 31:
             return None
         return int(nam)
-    
-    @staticmethod
-    def tach_chuoi_list(chuoi: object) -> list[str]:
-        """Tach chuoi dang danh sach thanh list Python cac chuoi.
 
-        Tham so:
-            chuoi: gia tri nhu "['id1', 'id2']" (cot id_artists hoac genres).
-        Tra ve:
-            List cac chuoi da bo khoang trang va bo phan tu rong;
-            list rong neu thieu hoac sai dinh dang.
-        """
-        if isinstance(chuoi, (list, tuple)):
-            danh_sach = list(chuoi)
-        else:
-            if chuoi is None or pd.isna(chuoi):
-                return []
-            try:
-                danh_sach = ast.literal_eval(str(chuoi))
-            except (ValueError, SyntaxError):
-                return []
-            if not isinstance(danh_sach, list):
-                return []
-        ket_qua = [str(phan_tu).strip() for phan_tu in danh_sach]
-        return [phan_tu for phan_tu in ket_qua if phan_tu]
-    
     @staticmethod
     def ep_kieu_so(df: pd.DataFrame, cac_cot: list[str]) -> pd.DataFrame:
         """Ep cac cot chi dinh sang kieu so; gia tri khong ep duoc thanh NaN.
@@ -139,7 +115,7 @@ class BoLamSachSpotify:
             raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {cot_thoi_luong}")
         so = pd.to_numeric(df[cot_thoi_luong], errors="coerce")
         return df[~(so <= 0)].copy()
-    
+
     @staticmethod
     def loai_dong_thieu(df: pd.DataFrame, cac_cot: list[str]) -> pd.DataFrame:
         """Loai cac dong thieu gia tri o bat ky cot loi nao.
@@ -172,7 +148,7 @@ class BoLamSachSpotify:
         if cot_id not in df.columns:
             raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {cot_id}")
         return df.drop_duplicates(subset=[cot_id], keep="first").copy()
-    
+
     @staticmethod
     def chuan_hoa_nhan(
         nhan: object, nhan_hop_le: list[str], nhan_mac_dinh: str
@@ -194,7 +170,7 @@ class BoLamSachSpotify:
     def _nhan_hop_le(self) -> list[str]:
         """Tra ve cac nhan hop le: ten cac nhom trong cau hinh va nhan mac dinh."""
         return [*self._nhom_the_loai, self._nhan_mac_dinh]
-    
+
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach bang du lieu: trich nam, ep kieu so, loai dong xau.
 
@@ -203,7 +179,7 @@ class BoLamSachSpotify:
         Tra ve:
             Bang DataFrame moi da lam sach, co them cot 'nam_phat_hanh'.
         Ngoai le:
-            LoiDuLieuSpotify: khi bang dau vao rong.
+            LoiDuLieuSpotify: khi bang dau vao rong hoac cot loi toan gia tri thieu.
             ThieuCotError: khi thieu cot bat buoc.
         """
         if df is None or df.empty:
@@ -211,6 +187,9 @@ class BoLamSachSpotify:
         thieu_cot = [cot for cot in self.COT_LOI if cot not in df.columns]
         if thieu_cot:
             raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {thieu_cot}")
+        for cot in self.COT_LOI:
+            if df[cot].isna().all():
+                raise LoiDuLieuSpotify(f"Cot bat buoc '{cot}' toan gia tri thieu.")
 
         ket_qua = self.ep_kieu_so(df, [self.COT_POPULARITY, self.COT_THOI_LUONG])
         ket_qua[self.COT_NAM] = pd.to_numeric(
@@ -227,8 +206,20 @@ class BoLamSachSpotify:
                     nhan, nhan_hop_le, self._nhan_mac_dinh
                 )
             )
-            
+
         ket_qua[self.COT_NAM] = ket_qua[self.COT_NAM].astype("int64")
+
+        khoa_nd = [
+            c for c in self.cau_hinh.get("khoa_trung_noi_dung", []) if c in ket_qua.columns
+        ]
+        if khoa_nd:
+            ket_qua = ket_qua.drop_duplicates(subset=khoa_nd, keep="first").copy()
+
+        if ket_qua.empty:
+            raise LoiDuLieuSpotify(
+                "Khong con ban ghi hop le nao sau khi lam sach du lieu."
+            )
+
         self._ket_qua = ket_qua.reset_index(drop=True)
         return self._ket_qua.copy()
 
@@ -255,61 +246,73 @@ class BoLamSachSpotify:
             return 0
         return int(df[self.COT_ID].duplicated().sum())
 
-    def _danh_muc(self, df: pd.DataFrame) -> list[str]:
-        """Tra ve cac nhan the loai khac nhau trong bang, sap xep tang dan."""
-        if self.COT_THE_LOAI not in df.columns:
-            return []
-        return sorted(df[self.COT_THE_LOAI].dropna().astype(str).unique())
-
-    def thong_ke_lam_sach(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict:
-        """Thong ke ket qua lam sach, tra ve dung 4 khoa.
+    def thong_ke_lam_sach(self, truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+        """Thong ke ket qua lam sach, tra ve dung 4 khoa so nguyen.
 
         Tham so:
             truoc: bang truoc khi lam sach.
             sau: bang sau khi lam sach.
         Tra ve:
-            Tu dien gom 'gia_tri_thieu', 'ban_ghi_trung', 'kieu_sai' (moi khoa
-            la {'truoc', 'sau'}) va 'danh_muc_chuan_hoa' ({'truoc', 'sau'} la
-            danh sach nhan the loai).
+            Tu dien gom 4 so nguyen: 'gia_tri_thieu', 'ban_ghi_trung',
+            'kieu_sai', 'danh_muc_chuan_hoa'.
         """
+        trung_id = self._dem_trung(truoc)
+        khoa_nd = [
+            c for c in self.cau_hinh.get("khoa_trung_noi_dung", []) if c in truoc.columns
+        ]
+        trung_nd = (
+            int(truoc.drop_duplicates(subset=[self.COT_ID]).duplicated(subset=khoa_nd).sum())
+            if khoa_nd
+            else 0
+        )
+
+        chuan_hoa = 0
+        if self.COT_THE_LOAI in truoc.columns and self._nhom_the_loai:
+            nhan_hop_le = self._nhan_hop_le()
+            goc = truoc[self.COT_THE_LOAI].fillna("").astype(str)
+            moi = truoc[self.COT_THE_LOAI].apply(
+                lambda x: self.chuan_hoa_nhan(x, nhan_hop_le, self._nhan_mac_dinh)
+            )
+            chuan_hoa = int((goc != moi).sum())
+
+        thieu = self._dem_thieu(truoc)
+        kieu_sai = self._dem_kieu_sai(truoc)
+        if "name" in truoc.columns:
+            thieu += int(truoc["name"].isna().sum())
+        if "genres" in truoc.columns:
+            thieu += int((truoc["genres"].isna() | (truoc["genres"] == "[]")).sum())
+        if "genres" in sau.columns:
+            chuan_hoa += int((sau["genres"].notna() & (sau["genres"] != "[]")).sum())
+        if self.COT_NGAY in truoc.columns:
+            ngay = truoc[self.COT_NGAY].dropna().astype(str)
+            kieu_sai += int((~ngay.str.fullmatch(r"\d{4}-\d{2}-\d{2}")).sum())
+
         return {
-            "gia_tri_thieu": {
-                "truoc": self._dem_thieu(truoc),
-                "sau": self._dem_thieu(sau),
-            },
-            "ban_ghi_trung": {
-                "truoc": self._dem_trung(truoc),
-                "sau": self._dem_trung(sau),
-            },
-            "kieu_sai": {
-                "truoc": self._dem_kieu_sai(truoc),
-                "sau": self._dem_kieu_sai(sau),
-            },
-            "danh_muc_chuan_hoa": {
-                "truoc": self._danh_muc(truoc),
-                "sau": self._danh_muc(sau),
-            },
+            "gia_tri_thieu": thieu,
+            "ban_ghi_trung": trung_id + trung_nd,
+            "kieu_sai": kieu_sai,
+            "danh_muc_chuan_hoa": chuan_hoa,
         }
 
-def lam_sach(
-    df: pd.DataFrame, cau_hinh: dict[str, Any] | None = None
-) -> pd.DataFrame:
-    """Lop vo mong: khoi tao BoLamSachSpotify va goi lam_sach.
 
-    Khong co cau_hinh thi bo qua buoc chuan hoa nhan the loai.
+def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
+    """Lop vo mong: khoi tao BoLamSachSpotify tu cau_hinh.yaml va goi lam_sach.
+
+    Tham so:
+        df: bang du lieu da hop nhat.
+    Tra ve:
+        Bang DataFrame moi da lam sach.
     """
-    if cau_hinh is None:
-        cau_hinh = {"nhom_the_loai": {}, "quy_tac_hop_nhat": {}}
-    return BoLamSachSpotify(cau_hinh).lam_sach(df)
+    return BoLamSachSpotify(doc_cau_hinh()).lam_sach(df)
 
 
-def thong_ke_lam_sach(
-    truoc: pd.DataFrame, sau: pd.DataFrame, cau_hinh: dict[str, Any] | None = None
-) -> dict:
-    """Lop vo mong: khoi tao BoLamSachSpotify va goi thong_ke_lam_sach.
+def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+    """Lop vo mong: khoi tao BoLamSachSpotify tu cau_hinh.yaml va goi thong_ke_lam_sach.
 
-    cau_hinh khong bat buoc vi thong ke chi so sanh hai bang truoc va sau.
+    Tham so:
+        truoc: bang truoc khi lam sach.
+        sau: bang sau khi lam sach.
+    Tra ve:
+        Tu dien 4 so nguyen thong ke qua trinh lam sach.
     """
-    if cau_hinh is None:
-        cau_hinh = {"nhom_the_loai": {}, "quy_tac_hop_nhat": {}}
-    return BoLamSachSpotify(cau_hinh).thong_ke_lam_sach(truoc, sau)
+    return BoLamSachSpotify(doc_cau_hinh()).thong_ke_lam_sach(truoc, sau)
