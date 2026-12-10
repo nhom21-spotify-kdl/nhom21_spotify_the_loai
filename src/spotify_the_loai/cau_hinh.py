@@ -9,22 +9,29 @@ from .lop_co_so import LoiCauHinhError
 KHOA_BAT_BUOC = {
     "du_an": ["seed"],
     "duong_dan": [
-        "tracks_tho", "artists_tho", 
-        "thu_muc_hinh", "thu_muc_bang", 
-        "tom_tat_json", "nhat_ky_log"],
+        "tracks_tho",
+        "artists_tho",
+        "du_lieu_trung_gian",
+        "du_lieu_sach",
+        "thu_muc_hinh",
+        "thu_muc_bang",
+        "tom_tat_json",
+        "nhat_ky_log",
+    ],
     "loc_thoi_gian": ["nam_bat_dau", "nam_ket_thuc", "moc_qua_khu", "moc_hien_tai"],
     "cot_bat_buoc": ["tracks", "artists"],
     "quy_tac_hop_nhat": ["cach_lay_nghe_si", "loai_tru_khi_xep_hang"],
+    "nhom_the_loai": [],
     "bieu_do": ["dpi"],
 }
 
 
 def doc_cau_hinh(duong_dan: str | Path = "cau_hinh.yaml") -> dict:
     """Doc tep cau_hinh.yaml va kiem tra cac khoa bat buoc.
-    
+
     Tham so:
         duong_dan: duong dan toi tep cau hinh yaml.
-    
+
     Tra ve:
         Mot tu dien cau hinh.
 
