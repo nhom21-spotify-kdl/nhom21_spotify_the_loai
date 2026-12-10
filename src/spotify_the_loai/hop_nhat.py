@@ -3,7 +3,10 @@
 import ast
 import logging
 from typing import Any
+
 import pandas as pd
+
+from .cau_hinh import doc_cau_hinh
 from .lop_co_so import LoiCauHinhError, LoiDuLieuSpotify, ThieuCotError
 
 logger = logging.getLogger(__name__)
@@ -14,6 +17,7 @@ class BoHopNhatSpotify:
 
     def __init__(self, cau_hinh: dict[str, Any]) -> None:
         """Khoi tao bo hop nhat tu tu dien cau hinh du an.
+
         Tham so:
             cau_hinh: tu dien tham so doc tu cau_hinh.yaml.
         Ngoai le:
@@ -28,6 +32,9 @@ class BoHopNhatSpotify:
 
         self.cau_hinh = cau_hinh
         self._nhom_the_loai: dict[str, list[str]] = cau_hinh["nhom_the_loai"]
+        self._ngoai_le: list[str] = [
+            str(nl).lower() for nl in cau_hinh.get("ngoai_le_the_loai", [])
+        ]
         quy_tac = cau_hinh["quy_tac_hop_nhat"]
         self._cach_lay_nghe_si: str = str(
             quy_tac.get("cach_lay_nghe_si", "nghe_si_dau_tien")
@@ -39,13 +46,11 @@ class BoHopNhatSpotify:
         self._nhan_mac_dinh: str = str(
             quy_tac.get("nhan_mac_dinh_thieu_the_loai", "Khac")
         )
-        self._ngoai_le_the_loai: list[str] = [
-            str(x).lower() for x in cau_hinh.get("ngoai_le_the_loai", [])
-        ]
         self._thong_ke_khop: dict[str, int] = {}
 
     def __repr__(self) -> str:
         """Tra ve bieu dien chuoi ngan gon cua doi tuong BoHopNhatSpotify.
+
         Tra ve:
             Chuoi mo ta so nhom the loai va nhan mac dinh.
         """
@@ -56,7 +61,8 @@ class BoHopNhatSpotify:
 
     @property
     def thong_ke_khop(self) -> dict[str, int]:
-        """Tra ve thong ke so bai hat khop va khong khop khoa nghe si o lan chay gan nhat
+        """Tra ve thong ke so bai hat khop va khong khop khoa nghe si o lan chay gan nhat.
+
         Tra ve:
             Tu dien gom 'tong_bai_hat', 'khop_nghe_si', 'khong_khop_nghe_si'.
         """
@@ -65,6 +71,7 @@ class BoHopNhatSpotify:
     @staticmethod
     def tach_nghe_si_dau_tien(chuoi_id_artists: object) -> str | None:
         """Tach ID nghe si chinh dau tien tu chuoi danh sach id_artists.
+
         Tham so:
             chuoi_id_artists: gia tri o cot id_artists (vi du \"['id1', 'id2']\").
         Tra ve:
@@ -83,6 +90,7 @@ class BoHopNhatSpotify:
 
     def phan_loai_the_loai(self, chuoi_genres: object) -> str:
         """Quy doi danh sach the loai tho cua nghe si ve mot nhom the loai chinh.
+
         Tham so:
             chuoi_genres: gia tri o cot genres (vi du \"['pop', 'dance pop']\").
         Tra ve:
@@ -99,12 +107,13 @@ class BoHopNhatSpotify:
             return self._nhan_mac_dinh
 
         van_ban = " ".join(str(g).lower() for g in ds_genres)
-        for cum_ngoai_le in self._ngoai_le_the_loai:
-            if cum_ngoai_le:
-                van_ban = van_ban.replace(cum_ngoai_le, " ")
+        for nl in self._ngoai_le:
+            van_ban = van_ban.replace(nl, "")
+
         for nhom, tu_khoa in self._nhom_the_loai.items():
-            if any(str(tk).lower() in van_ban for tk in tu_khoa):
-                return nhom
+            for tk in tu_khoa:
+                if str(tk).lower() in van_ban:
+                    return nhom
         return self._nhan_mac_dinh
 
     def _kiem_tra_dau_vao(
@@ -183,7 +192,7 @@ class BoHopNhatSpotify:
         )
 
         so_khop = int(ket_qua["_artist_id_tam"].notna().sum())
-        tong = int(len(ket_qua))
+        tong = len(ket_qua)
         khong_khop = tong - so_khop
         self._thong_ke_khop = {
             "tong_bai_hat": tong,
@@ -201,3 +210,22 @@ class BoHopNhatSpotify:
             self._nhan_mac_dinh
         )
         return ket_qua.drop(columns=["_artist_id_tam"])
+
+
+def hop_nhat_du_lieu(
+    tracks_df: pd.DataFrame,
+    artists_df: pd.DataFrame,
+    cau_hinh: dict[str, Any] | None = None,
+) -> pd.DataFrame:
+    """Lop vo mong: khoi tao BoHopNhatSpotify tu cau hinh va hop nhat hai bang.
+
+    Tham so:
+        tracks_df: bang du lieu bai hat tho.
+        artists_df: bang du lieu nghe si tho.
+        cau_hinh: tu dien cau hinh tuy chon; None thi doc tu cau_hinh.yaml.
+
+    Tra ve:
+        Bang DataFrame moi da ghep thong tin nghe si va cot 'the_loai_chinh'.
+    """
+    cfg = cau_hinh if cau_hinh is not None else doc_cau_hinh()
+    return BoHopNhatSpotify(cfg).hop_nhat(tracks_df, artists_df)
