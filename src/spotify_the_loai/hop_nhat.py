@@ -6,7 +6,6 @@ from typing import Any
 
 import pandas as pd
 
-from .cau_hinh import doc_cau_hinh
 from .lop_co_so import LoiCauHinhError, LoiDuLieuSpotify, ThieuCotError
 
 logger = logging.getLogger(__name__)
@@ -210,22 +209,3 @@ class BoHopNhatSpotify:
             self._nhan_mac_dinh
         )
         return ket_qua.drop(columns=["_artist_id_tam"])
-
-
-def hop_nhat_du_lieu(
-    tracks_df: pd.DataFrame,
-    artists_df: pd.DataFrame,
-    cau_hinh: dict[str, Any] | None = None,
-) -> pd.DataFrame:
-    """Lop vo mong: khoi tao BoHopNhatSpotify tu cau hinh va hop nhat hai bang.
-
-    Tham so:
-        tracks_df: bang du lieu bai hat tho.
-        artists_df: bang du lieu nghe si tho.
-        cau_hinh: tu dien cau hinh tuy chon; None thi doc tu cau_hinh.yaml.
-
-    Tra ve:
-        Bang DataFrame moi da ghep thong tin nghe si va cot 'the_loai_chinh'.
-    """
-    cfg = cau_hinh if cau_hinh is not None else doc_cau_hinh()
-    return BoHopNhatSpotify(cfg).hop_nhat(tracks_df, artists_df)
