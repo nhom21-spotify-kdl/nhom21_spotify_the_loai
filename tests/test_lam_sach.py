@@ -10,12 +10,12 @@ import yaml
 GOC = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GOC / "src"))
 
-from spotify_the_loai.lam_sach import (
+from spotify_the_loai.lam_sach import (  # noqa: E402
     BoLamSachSpotify,
     lam_sach,
     thong_ke_lam_sach,
 )
-from spotify_the_loai.lop_co_so import (
+from spotify_the_loai.lop_co_so import (  # noqa: E402
     LoiCauHinhError,
     LoiDuLieuSpotify,
     ThieuCotError,
@@ -70,7 +70,7 @@ def bo():
     return BoLamSachSpotify(CAU_HINH)
 
 
-def test_ca_thuong(bo):
+def test_lam_sach_ca_thuong(bo):
     df = pd.DataFrame({
         "id": ["a", "b", "c"],
         "release_date": ["1999-05-01", "2005", "2010-03"],
@@ -84,18 +84,18 @@ def test_ca_thuong(bo):
     assert len(bo) == 3
 
 
-def test_bang_rong(bo):
+def test_lam_sach_bang_rong(bo):
     rong = pd.DataFrame(columns=["id", "release_date", "popularity", "duration_ms"])
     with pytest.raises(LoiDuLieuSpotify):
         bo.lam_sach(rong)
 
 
-def test_thieu_cot_bat_buoc(bo):
+def test_lam_sach_thieu_cot_bat_buoc(bo):
     with pytest.raises(ThieuCotError):
         bo.lam_sach(pd.DataFrame({"id": ["a"], "release_date": ["2000"]}))
 
 
-def test_cot_toan_gia_tri_thieu(bo):
+def test_lam_sach_cot_toan_gia_tri_thieu(bo):
     df = pd.DataFrame({
         "id": ["a", "b"],
         "release_date": ["2000", "2001"],
@@ -106,7 +106,7 @@ def test_cot_toan_gia_tri_thieu(bo):
         bo.lam_sach(df)
 
 
-def test_khong_sua_df_goc_va_goi_hai_lan_giong_nhau(bo):
+def test_lam_sach_khong_sua_df_goc_va_goi_hai_lan_giong_nhau(bo):
     df = pd.read_csv(MAU / "lam_sach_mau.csv")
     goc = df.copy()
     kq1 = bo.lam_sach(df)
@@ -116,13 +116,12 @@ def test_khong_sua_df_goc_va_goi_hai_lan_giong_nhau(bo):
     pd.testing.assert_frame_equal(bo.lam_sach(kq1), kq1)
 
 
-def test_bat_bien_thong_ke_khop_dap_so_tinh_tay(bo):
+def test_thong_ke_lam_sach_bat_bien_khop_dap_so_tinh_tay(bo):
     # Bang 5 dong tinh tay:
     # - gia_tri_thieu: 1 (popularity None) + 1 (name None) + 1 (genres '[]') = 3
     # - ban_ghi_trung: 1 (id 'b' lap lai)
     # - kieu_sai: 1 (popularity 'loi') + 3 (release_date '2005', '2005', '2010-03') = 4
-    # - danh_muc_chuan_hoa: 4 (truoc: 'pop'->'Pop', 'latin'->'Khac' x2, None->'Khac')
-    #   + 2 (sau: 'a', 'b' co genres != '[]') = 6
+    # - danh_muc_chuan_hoa: 4 ('pop'->'Pop', 'latin'->'Khac' x2, None->'Khac')
     truoc = pd.DataFrame({
         "id": ["a", "b", "b", "c", "d"],
         "name": ["Bai 1", "Bai 2", "Bai 2", None, "Bai 4"],
@@ -138,11 +137,27 @@ def test_bat_bien_thong_ke_khop_dap_so_tinh_tay(bo):
         "gia_tri_thieu": 3,
         "ban_ghi_trung": 1,
         "kieu_sai": 4,
-        "danh_muc_chuan_hoa": 6,
+        "danh_muc_chuan_hoa": 4,
     }
 
 
-def test_thong_ke_dung_4_khoa(bo):
+def test_thong_ke_lam_sach_khong_dem_trung_ngay_sai_va_thieu_id(bo):
+    with pytest.raises(ThieuCotError):
+        bo.thong_ke_lam_sach(
+            pd.DataFrame({"release_date": ["2020-01-01"]}), pd.DataFrame()
+        )
+
+    df = pd.DataFrame({
+        "id": ["a", "b"],
+        "release_date": ["abcd", "2020-01-01"],
+        "popularity": [50, 60],
+        "duration_ms": [180000, 200000],
+    })
+    tk = bo.thong_ke_lam_sach(df, df.iloc[1:])
+    assert tk["kieu_sai"] == 1
+
+
+def test_thong_ke_lam_sach_dung_4_khoa(bo):
     df = pd.read_csv(MAU / "lam_sach_mau.csv")
     thong_ke = bo.thong_ke_lam_sach(df, bo.lam_sach(df))
     assert set(thong_ke) == {
@@ -150,7 +165,7 @@ def test_thong_ke_dung_4_khoa(bo):
     assert all(isinstance(v, int) for v in thong_ke.values())
 
 
-def test_ngay_lan_ba_dang_ra_cung_mot_nam():
+def test_trich_nam_ngay_lan_ba_dang_ra_cung_mot_nam():
     trich = BoLamSachSpotify.trich_nam
     assert trich("1999") == 1999
     assert trich("1999-05") == 1999
@@ -160,14 +175,14 @@ def test_ngay_lan_ba_dang_ra_cung_mot_nam():
     assert trich(None) is None
 
 
-def test_cau_hinh_khong_hop_le():
+def test_lam_sach_cau_hinh_khong_hop_le():
     with pytest.raises(LoiCauHinhError):
         BoLamSachSpotify({})
     with pytest.raises(LoiCauHinhError):
         BoLamSachSpotify("khong phai dict")
 
 
-def test_doi_cau_hinh_thi_ket_qua_doi_theo():
+def test_lam_sach_doi_cau_hinh_thi_ket_qua_doi_theo():
     df = pd.read_csv(MAU / "lam_sach_mau.csv")
     cau_hinh_moi = {
         "nhom_the_loai": {**CAU_HINH["nhom_the_loai"], "Latin": ["latin"]},
@@ -179,7 +194,9 @@ def test_doi_cau_hinh_thi_ket_qua_doi_theo():
     assert kq_moi.loc[kq_moi["id"] == "t10", "the_loai_chinh"].iloc[0] == "Latin"
 
 
-def test_ham_vo_mong_giong_lop(bo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_lam_sach_ham_vo_mong_giong_lop(
+    bo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
     _ghi_cau_hinh_tam(tmp_path, monkeypatch)
     df = pd.read_csv(MAU / "lam_sach_mau.csv")
     kq = lam_sach(df)
