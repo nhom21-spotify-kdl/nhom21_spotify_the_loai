@@ -1,5 +1,6 @@
 """Mo-dun lam sach bang du lieu Spotify da hop nhat."""
 
+import logging
 import re
 from typing import Any
 
@@ -8,16 +9,21 @@ import pandas as pd
 from .cau_hinh import doc_cau_hinh
 from .lop_co_so import LoiCauHinhError, LoiDuLieuSpotify, ThieuCotError
 
+logger = logging.getLogger(__name__)
+
 
 class BoLamSachSpotify:
     """Lam sach bang du lieu Spotify: chuan hoa ngay, chuoi danh sach, the loai."""
 
     COT_ID = "id"
+    COT_TEN = "name"
     COT_NGAY = "release_date"
     COT_POPULARITY = "popularity"
     COT_THOI_LUONG = "duration_ms"
+    COT_GENRES = "genres"
     COT_THE_LOAI = "the_loai_chinh"
     COT_NAM = "nam_phat_hanh"
+    CHUOI_GENRES_RONG = "[]"
     COT_LOI = (COT_ID, COT_NGAY, COT_POPULARITY, COT_THOI_LUONG)
 
     def __init__(self, cau_hinh: dict[str, Any]) -> None:
@@ -195,9 +201,33 @@ class BoLamSachSpotify:
         ket_qua[self.COT_NAM] = pd.to_numeric(
             ket_qua[self.COT_NGAY].apply(self.trich_nam), errors="coerce"
         )
+
+        so_truoc = len(ket_qua)
         ket_qua = self.loai_dong_thieu(ket_qua, [*self.COT_LOI, self.COT_NAM])
+        logger.info(
+            "lam_sach - loai thieu cot loi hoac sai dinh dang ngay: vao=%d ra=%d loai=%d",
+            so_truoc,
+            len(ket_qua),
+            so_truoc - len(ket_qua),
+        )
+
+        so_truoc = len(ket_qua)
         ket_qua = self.loai_thoi_luong_khong_duong(ket_qua, self.COT_THOI_LUONG)
+        logger.info(
+            "lam_sach - loai thoi luong <= 0: vao=%d ra=%d loai=%d",
+            so_truoc,
+            len(ket_qua),
+            so_truoc - len(ket_qua),
+        )
+
+        so_truoc = len(ket_qua)
         ket_qua = self.loai_trung_id(ket_qua, self.COT_ID)
+        logger.info(
+            "lam_sach - loai ban ghi trung ma id: vao=%d ra=%d loai=%d",
+            so_truoc,
+            len(ket_qua),
+            so_truoc - len(ket_qua),
+        )
 
         if self.COT_THE_LOAI in ket_qua.columns and self._nhom_the_loai:
             nhan_hop_le = self._nhan_hop_le()
@@ -210,10 +240,20 @@ class BoLamSachSpotify:
         ket_qua[self.COT_NAM] = ket_qua[self.COT_NAM].astype("int64")
 
         khoa_nd = [
-            c for c in self.cau_hinh.get("khoa_trung_noi_dung", []) if c in ket_qua.columns
+            c
+            for c in self.cau_hinh.get("khoa_trung_noi_dung", [])
+            if c in ket_qua.columns
         ]
         if khoa_nd:
+            so_truoc = len(ket_qua)
             ket_qua = ket_qua.drop_duplicates(subset=khoa_nd, keep="first").copy()
+            logger.info(
+                "lam_sach - loai ban ghi trung noi dung (%s): vao=%d ra=%d loai=%d",
+                ", ".join(khoa_nd),
+                so_truoc,
+                len(ket_qua),
+                so_truoc - len(ket_qua),
+            )
 
         if ket_qua.empty:
             raise LoiDuLieuSpotify(
@@ -229,15 +269,25 @@ class BoLamSachSpotify:
         return int(df[cot].isna().sum().sum()) if cot else 0
 
     def _dem_kieu_sai(self, df: pd.DataFrame) -> int:
-        """Dem so gia tri co mat nhung khong ep duoc kieu (so hoac nam)."""
+        """Dem so gia tri sai kieu so hoac ngay khong chuan YYYY-MM-DD (khong dem trung)."""
         tong = 0
         for cot in (self.COT_POPULARITY, self.COT_THOI_LUONG):
             if cot in df.columns:
                 so = pd.to_numeric(df[cot], errors="coerce")
                 tong += int((df[cot].notna() & so.isna()).sum())
         if self.COT_NGAY in df.columns:
+            co_ngay = df[self.COT_NGAY].notna()
             nam = df[self.COT_NGAY].apply(self.trich_nam)
-            tong += int((df[self.COT_NGAY].notna() & nam.isna()).sum())
+            ngay_hong = co_ngay & nam.isna()
+            ngay_rut_gon = (
+                co_ngay
+                & nam.notna()
+                & ~df[self.COT_NGAY]
+                .astype(str)
+                .str.strip()
+                .str.fullmatch(r"\d{4}-\d{2}-\d{2}")
+            )
+            tong += int((ngay_hong | ngay_rut_gon).sum())
         return tong
 
     def _dem_trung(self, df: pd.DataFrame) -> int:
@@ -255,42 +305,57 @@ class BoLamSachSpotify:
         Tra ve:
             Tu dien gom 4 so nguyen: 'gia_tri_thieu', 'ban_ghi_trung',
             'kieu_sai', 'danh_muc_chuan_hoa'.
+        Ngoai le:
+            ThieuCotError: khi bang truoc thieu cot ma dinh danh 'id'.
         """
+        if self.COT_ID not in truoc.columns:
+            raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {self.COT_ID}")
+
         trung_id = self._dem_trung(truoc)
         khoa_nd = [
-            c for c in self.cau_hinh.get("khoa_trung_noi_dung", []) if c in truoc.columns
+            c
+            for c in self.cau_hinh.get("khoa_trung_noi_dung", [])
+            if c in truoc.columns
         ]
         trung_nd = (
-            int(truoc.drop_duplicates(subset=[self.COT_ID]).duplicated(subset=khoa_nd).sum())
+            int(
+                truoc.drop_duplicates(subset=[self.COT_ID])
+                .duplicated(subset=khoa_nd)
+                .sum()
+            )
             if khoa_nd
             else 0
         )
 
-        chuan_hoa = 0
+        doi_nhan = pd.Series(False, index=truoc.index)
         if self.COT_THE_LOAI in truoc.columns and self._nhom_the_loai:
             nhan_hop_le = self._nhan_hop_le()
             goc = truoc[self.COT_THE_LOAI].fillna("").astype(str)
             moi = truoc[self.COT_THE_LOAI].apply(
                 lambda x: self.chuan_hoa_nhan(x, nhan_hop_le, self._nhan_mac_dinh)
             )
-            chuan_hoa = int((goc != moi).sum())
+            doi_nhan = goc != moi
+        co_the_loai_tho = pd.Series(False, index=truoc.index)
+        if self.COT_GENRES in truoc.columns:
+            genres = truoc[self.COT_GENRES]
+            co_the_loai_tho = genres.notna() & (genres != self.CHUOI_GENRES_RONG)
+        chuan_hoa = int((doi_nhan | co_the_loai_tho).sum())
 
         thieu = self._dem_thieu(truoc)
-        kieu_sai = self._dem_kieu_sai(truoc)
-        if "name" in truoc.columns:
-            thieu += int(truoc["name"].isna().sum())
-        if "genres" in truoc.columns:
-            thieu += int((truoc["genres"].isna() | (truoc["genres"] == "[]")).sum())
-        if "genres" in sau.columns:
-            chuan_hoa += int((sau["genres"].notna() & (sau["genres"] != "[]")).sum())
-        if self.COT_NGAY in truoc.columns:
-            ngay = truoc[self.COT_NGAY].dropna().astype(str)
-            kieu_sai += int((~ngay.str.fullmatch(r"\d{4}-\d{2}-\d{2}")).sum())
+        if self.COT_TEN in truoc.columns:
+            thieu += int(truoc[self.COT_TEN].isna().sum())
+        if self.COT_GENRES in truoc.columns:
+            thieu += int(
+                (
+                    truoc[self.COT_GENRES].isna()
+                    | (truoc[self.COT_GENRES] == self.CHUOI_GENRES_RONG)
+                ).sum()
+            )
 
         return {
             "gia_tri_thieu": thieu,
             "ban_ghi_trung": trung_id + trung_nd,
-            "kieu_sai": kieu_sai,
+            "kieu_sai": self._dem_kieu_sai(truoc),
             "danh_muc_chuan_hoa": chuan_hoa,
         }
 
@@ -302,6 +367,10 @@ def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
         df: bang du lieu da hop nhat.
     Tra ve:
         Bang DataFrame moi da lam sach.
+    Ngoai le:
+        LoiCauHinhError: khi cau hinh thieu khoa hoac khong hop le.
+        LoiDuLieuSpotify: khi bang du lieu rong hoac cot loi toan gia tri thieu.
+        ThieuCotError: khi thieu cot bat buoc.
     """
     return BoLamSachSpotify(doc_cau_hinh()).lam_sach(df)
 
@@ -314,5 +383,8 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
         sau: bang sau khi lam sach.
     Tra ve:
         Tu dien 4 so nguyen thong ke qua trinh lam sach.
+    Ngoai le:
+        LoiCauHinhError: khi cau hinh thieu khoa hoac khong hop le.
+        ThieuCotError: khi thieu cot bat buoc.
     """
     return BoLamSachSpotify(doc_cau_hinh()).thong_ke_lam_sach(truoc, sau)
