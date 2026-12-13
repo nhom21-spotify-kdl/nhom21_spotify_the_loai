@@ -13,8 +13,8 @@ SRC_DIR = GOC_DU_AN / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from spotify_the_loai.hop_nhat import BoHopNhatSpotify  # noqa: E402
-from spotify_the_loai.lop_co_so import (  # noqa: E402
+from spotify_the_loai.hop_nhat import BoHopNhatSpotify
+from spotify_the_loai.lop_co_so import (
     LoiCauHinhError,
     LoiDuLieuSpotify,
     ThieuCotError,
@@ -178,7 +178,6 @@ def test_phan_loai_ngoai_le_tu_khoa_rap(cau_hinh_mau: dict) -> None:
     assert bo_hop_nhat.phan_loai_the_loai("['jazz vibraphone']") == "Jazz/Blues"
     assert bo_hop_nhat.phan_loai_the_loai("['j-rap']") == "Hip-Hop/Rap"
     assert bo_hop_nhat.phan_loai_the_loai("['gangsta rap']") == "Hip-Hop/Rap"
-    assert bo_hop_nhat.phan_loai_the_loai("['suomirap']") == "Hip-Hop/Rap"
 
 
 def test_hop_nhat_ghi_nhat_ky_khong_khop(

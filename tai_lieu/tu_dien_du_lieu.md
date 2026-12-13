@@ -1,34 +1,46 @@
-## 3. Dữ liệu đầu ra của mô-đun phân tích và CLI (`tv3`)
+# Từ điển dữ liệu
 
-### 3.1. Bảng phổ biến và thời lượng theo nhóm thể loại (`ket_qua/bang/b1_pho_bien_theo_the_loai.csv`)
-| Tên cột | Kiểu dữ liệu | Đơn vị | Miền giá trị | Mô tả |
+## 1. Bảng thô `data/raw/tracks.csv` (586.672 dòng × 20 cột)
+
+| Tên cột | Kiểu gốc | Đơn vị | Miền giá trị / Định dạng | Ý nghĩa |
 | :--- | :--- | :--- | :--- | :--- |
-| `the_loai_chinh` | `str` | — | Các nhóm thể loại hợp lệ trong `cau_hinh.yaml` | Tên nhóm thể loại chính được quy đổi từ danh sách `genres` của nghệ sĩ |
-| `so_bai_hat` | `int` | bài | $\ge 1$ | Tổng số bài hát hợp lệ thuộc nhóm thể loại trong giai đoạn phân tích |
-| `trung_vi_do_pho_bien` | `float` | điểm | $[0, 100]$ | Giá trị trung vị của chỉ số `popularity` của nhóm thể loại |
-| `trung_vi_thoi_luong_phut` | `float` | phút | $> 0$ | Giá trị trung vị của thời lượng bài hát sau khi quy đổi từ `duration_ms / 60000` |
+| `id` | Chuỗi | — | Chuỗi 22 ký tự duy nhất | Mã định danh Spotify của bài hát |
+| `name` | Chuỗi | — | Văn bản tự do (71 giá trị thiếu) | Tên bài hát |
+| `popularity` | Số nguyên | Điểm | `[0, 100]` | Điểm phổ biến của bài hát trên Spotify |
+| `duration_ms` | Số nguyên | Mili giây (ms) | `> 0` | Thời lượng bài hát tính bằng mili giây |
+| `explicit` | Số nguyên | Nhị phân | `{0, 1}` | Đánh dấu bài hát có ca từ nhạy cảm |
+| `artists` | Chuỗi | — | Chuỗi danh sách Python `['...']` | Tên các nghệ sĩ thể hiện bài hát |
+| `id_artists` | Chuỗi | — | Chuỗi danh sách Python `['...']` | Mã định danh Spotify của các nghệ sĩ (khóa ghép) |
+| `release_date` | Chuỗi | Ngày | `YYYY`, `YYYY-MM`, `YYYY-MM-DD` (1900–2021) | Ngày/năm phát hành bài hát |
+| `danceability` | Số thực | Tỷ lệ | `[0.0, 1.0]` | Mức độ phù hợp để nhảy |
+| `energy` | Số thực | Tỷ lệ | `[0.0, 1.0]` | Mức độ sôi động, cường độ âm thanh |
+| `key` | Số nguyên | Cao độ | `[-1, 11]` | Khóa âm nhạc (Pitch Class) |
+| `loudness` | Số thực | dB | Khoảng `[-60, 0]` | Độ lớn âm lượng trung bình |
+| `mode` | Số nguyên | Nhị phân | `{0, 1}` | Điệu thứ (`0`) hoặc điệu trưởng (`1`) |
+| `speechiness` | Số thực | Tỷ lệ | `[0.0, 1.0]` | Tỷ lệ lời nói trong bản thu |
+| `acousticness` | Số thực | Tỷ lệ | `[0.0, 1.0]` | Mức độ nhạc cụ mộc (acoustic) |
+| `instrumentalness` | Số thực | Tỷ lệ | `[0.0, 1.0]` | Xác suất bản nhạc không lời |
+| `liveness` | Số thực | Tỷ lệ | `[0.0, 1.0]` | Xác suất thu âm trực tiếp có khán giả |
+| `valence` | Số thực | Tỷ lệ | `[0.0, 1.0]` | Sắc thái tích cực/vui tươi |
+| `tempo` | Số thực | BPM | `>= 0` | Nhịp độ bài hát (nhịp/phút) |
+| `time_signature` | Số nguyên | Nhịp | `{0, 1, 3, 4, 5}` | Số phách trong một ô nhịp |
 
-### 3.2. Bảng biến động thời lượng giữa hai mốc giai đoạn (`ket_qua/bang/b2_bien_dong_thoi_luong.csv`)
-| Tên cột | Kiểu dữ liệu | Đơn vị | Miền giá trị | Mô tả |
+## 2. Bảng thô `data/raw/artists.csv` (1.162.095 dòng × 5 cột)
+
+| Tên cột | Kiểu gốc | Đơn vị | Miền giá trị / Định dạng | Ý nghĩa |
 | :--- | :--- | :--- | :--- | :--- |
-| `the_loai_chinh` | `str` | — | Các nhóm thể loại xuất hiện ở cả hai mốc | Tên nhóm thể loại chính xuất hiện ở cả hai giai đoạn so sánh |
-| `trung_vi_moc_dau` | `float` | phút | $> 0$ | Thời lượng trung vị của nhóm thể loại tại mốc quá khứ (`moc_qua_khu`) |
-| `trung_vi_moc_cuoi` | `float` | phút | $> 0$ | Thời lượng trung vị của nhóm thể loại tại mốc hiện tại (`moc_hien_tai`) |
-| `phan_tram_thay_doi` | `float` | `%` | $(-\infty, +\infty)$ | Tỷ lệ phần trăm thay đổi thời lượng trung vị từ mốc quá khứ sang mốc hiện tại |
+| `id` | Chuỗi | — | Chuỗi 22 ký tự duy nhất | Mã định danh Spotify của nghệ sĩ (khóa ghép) |
+| `followers` | Số thực | Người | `>= 0` (11 giá trị thiếu) | Số lượt người theo dõi nghệ sĩ |
+| `genres` | Chuỗi | — | Chuỗi danh sách Python (856.500 dòng `'[]'`) | Danh sách thể loại âm nhạc của nghệ sĩ |
+| `name` | Chuỗi | — | Văn bản tự do (3 giá trị thiếu) | Tên nghệ sĩ |
+| `popularity` | Số nguyên | Điểm | `[0, 100]` | Điểm phổ biến của nghệ sĩ |
 
-### 3.3. Bảng xu hướng thời lượng theo thập kỷ (`ket_qua/bang/b3_thoi_luong_theo_thap_ky.csv`)
-| Tên cột | Kiểu dữ liệu | Đơn vị | Miền giá trị | Mô tả |
+## 3. Các cột dẫn xuất trong bảng sạch & phân tích
+
+| Tên cột | Kiểu | Đơn vị | Miền giá trị | Ý nghĩa |
 | :--- | :--- | :--- | :--- | :--- |
-| `thap_ky` | `int` | năm | $\{1970, 1980, 1990, 2000, 2010, 2020\}$ | Mốc năm đầu thập kỷ tính bằng `(nam_phat_hanh // 10) * 10` |
-| `the_loai_chinh` | `str` | — | Nhóm phổ biến nhất và ít phổ biến nhất | Tên nhóm thể loại chính được theo dõi biến động theo thập kỷ |
-| `trung_vi_thoi_luong_phut` | `float` | phút | $> 0$ | Thời lượng trung vị của nhóm thể loại trong từng thập kỷ tương ứng |
-
-### 3.4. Tệp tóm tắt kết quả (`ket_qua/tom_tat.json`)
-Tệp JSON mã hóa UTF-8 lưu toàn bộ thông tin tái lập và kết quả tổng hợp với đúng 13 khóa ở cấp ngoài cùng:
-- `nhom`, `thanh_vien`, `cau_hoi`, `seed`: thông tin định danh dự án và hạt giống ngẫu nhiên đọc từ mục `du_an` trong `cau_hinh.yaml`.
-- `nguon_du_lieu`: danh sách các tệp dữ liệu thô đầu vào (`ten`, `loai`, `duong_dan`).
-- `so_dong_tho`, `so_dong_sach`: số lượng bản ghi trước và sau bước hợp nhất – làm sạch.
-- `thong_ke_lam_sach`: từ điển 4 chỉ số kiểm soát làm sạch (`gia_tri_thieu`, `ban_ghi_trung`, `kieu_sai`, `danh_muc_chuan_hoa`).
-- `ket_qua`: từ điển 7 con số trả lời câu hỏi nghiên cứu (`nhom_pho_bien_nhat`, `diem_trung_vi_cao_nhat`, `nhom_it_pho_bien_nhat`, `diem_trung_vi_thap_nhat`, `chenh_lech_do_pho_bien`, `nhom_thoi_luong_tang_manh_nhat`, `phan_tram_tang_thoi_luong_cao_nhat`).
-- `hinh`, `bang`: danh sách đường dẫn tương đối tới các biểu đồ `.png` và 3 bảng `.csv` đã xuất.
-- `phien_ban_python`, `thoi_gian_chay_giay`: phiên bản trình thông dịch Python và tổng thời gian thực thi quy trình (tính bằng giây).
+| `id_nghe_si_chinh` | Chuỗi | — | Mã nghệ sĩ hoặc `NaN` | Nghệ sĩ đầu tiên tách từ `id_artists` |
+| `the_loai_chinh` | Chuỗi | — | 6 nhóm thể loại + `Khac` | Nhóm thể loại chuẩn hóa theo từ khóa trong `cau_hinh.yaml` |
+| `nam_phat_hanh` | Số nguyên (`int64`) | Năm | `[1970, 2020]` khi lọc | Năm phát hành trích từ `release_date` |
+| `thoi_luong_phut` | Số thực (`float64`) | Phút | `> 0` | Thời lượng bài hát (`duration_ms / 60_000`) |
+| `thap_ky` | Số nguyên (`int64`) | Năm | `{1970, 1980, 1990, 2000, 2010, 2020}` | Nhóm thập kỷ (`(nam // 10) * 10`; lưu ý `2020` chỉ có 1 năm) |
