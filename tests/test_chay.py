@@ -48,7 +48,13 @@ def _tao_cau_hinh_day_du(thu_muc_goc: Path) -> Path:
             "moc_hien_tai": [2010, 2020],
         },
         "cot_bat_buoc": {
-            "tracks": ["id", "popularity", "duration_ms", "id_artists", "release_date"],
+            "tracks": [
+                "id",
+                "popularity",
+                "duration_ms",
+                "id_artists",
+                "release_date",
+            ],
             "artists": ["id", "genres"],
         },
         "quy_tac_hop_nhat": {
@@ -74,7 +80,9 @@ def _tao_cau_hinh_day_du(thu_muc_goc: Path) -> Path:
 
 
 def test_main_giai_doan_tat_ca_tich_hop_that(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Kiem tra luong tat-ca chay that qua 4 giai doan tren tracks_mau va artists_mau."""
     monkeypatch.setattr(chay, "GOC", tmp_path)
@@ -124,3 +132,31 @@ def test_main_phan_tich_khi_chua_lam_sach_tra_ma_loi(
     tep_ch = _tao_cau_hinh_day_du(tmp_path)
     ma_thoat = chay.main(["--giai-doan", "phan-tich", "--cau-hinh", str(tep_ch)])
     assert ma_thoat != 0
+
+
+def test_main_giai_doan_khong_hop_le_tra_ma_loi() -> None:
+    """Ca bien Muc 5.3: --giai-doan khong nam trong 5 gia tri hop le thoat ma khac 0."""
+    with pytest.raises(SystemExit) as loi:
+        chay.main(["--giai-doan", "khong-hop-le"])
+    assert loi.value.code != 0
+
+
+def test_main_tai_lap_hai_lan_ra_ket_qua_giong_nhau(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Kiem tra tinh tai lap: chay tat-ca hai lan ra ket_qua giong nhau tung con so."""
+    monkeypatch.setattr(chay, "GOC", tmp_path)
+    tep_ch = _tao_cau_hinh_day_du(tmp_path)
+    thu_muc_raw = tmp_path / "data" / "raw"
+    thu_muc_raw.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(TRACKS_MAU, thu_muc_raw / "tracks.csv")
+    shutil.copyfile(ARTISTS_MAU, thu_muc_raw / "artists.csv")
+
+    assert chay.main(["--giai-doan", "tat-ca", "--cau-hinh", str(tep_ch)]) == 0
+    tt1 = json.loads((tmp_path / "ket_qua" / "tom_tat.json").read_text(encoding="utf-8"))
+    assert chay.main(["--giai-doan", "tat-ca", "--cau-hinh", str(tep_ch)]) == 0
+    tt2 = json.loads((tmp_path / "ket_qua" / "tom_tat.json").read_text(encoding="utf-8"))
+
+    tt1.pop("thoi_gian_chay_giay")
+    tt2.pop("thoi_gian_chay_giay")
+    assert tt1 == tt2

@@ -7,17 +7,17 @@ GOC = Path(__file__).resolve().parents[1]
 if str(GOC / "src") not in sys.path:
     sys.path.insert(0, str(GOC / "src"))
 
-import numpy as np
-import pandas as pd
-import pytest
-import yaml
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import pytest  # noqa: E402
+import yaml  # noqa: E402
 
-from spotify_the_loai.lop_co_so import (
+from spotify_the_loai.lop_co_so import (  # noqa: E402
     LoiCauHinhError,
     LoiDuLieuSpotify,
     ThieuCotError,
 )
-from spotify_the_loai.phan_tich import (
+from spotify_the_loai.phan_tich import (  # noqa: E402
     BoLocDuLieu,
     BoPhanTichTheLoai,
     PhanTichDoPhoBien,
@@ -51,10 +51,8 @@ def _cau_hinh_mau() -> dict:
             "cach_lay_nghe_si": "nghe_si_dau_tien",
             "loai_tru_khi_xep_hang": ["Khac"],
         },
-        "nhom_the_loai": {
-            "Pop": ["pop"],
-            "Rock": ["rock"],
-        },
+        "nhom_the_loai": {"Pop": ["pop"], "Rock": ["rock"]},
+        "phan_tich": {"so_bai_toi_thieu": 1},
         "bieu_do": {"dpi": 150},
     }
 
@@ -151,7 +149,9 @@ def test_tra_loi_cau_hoi_khong_sua_df_goc(
 def test_tinh_bien_dong_hai_moc() -> None:
     """Kiem tra gia tri tinh tay bang bien dong thoi luong giua hai moc thoi gian."""
     bo_phan_tich = BoPhanTichTheLoai(_du_lieu_mau(), _cau_hinh_mau())
-    bang_bien_dong = bo_phan_tich.tinh_bien_dong_hai_moc().set_index("the_loai_chinh")
+    bang_bien_dong = bo_phan_tich.tinh_bien_dong_hai_moc().set_index(
+        "the_loai_chinh"
+    )
 
     assert set(bang_bien_dong.index) == {"pop", "rock"}
     # pop: moc dau trung vi 230000 ms (3.833333 phut), moc cuoi 180000 ms (3.0 phut) -> -21.73913%
@@ -159,6 +159,14 @@ def test_tinh_bien_dong_hai_moc() -> None:
     assert np.isclose(bang_bien_dong.loc["pop", "phan_tram_thay_doi"], ky_vong)
     # rock: moc dau trung vi 270000 ms (4.5 phut), moc cuoi 202500 ms (3.375 phut) -> -25.0%
     assert np.isclose(bang_bien_dong.loc["rock", "phan_tram_thay_doi"], -25.0)
+
+
+def test_phan_phoi_hai_moc_co_cot_the_loai() -> None:
+    """Bang phan phoi hai moc phai co ca cot the loai de ve theo tung nhom."""
+    bang = BoPhanTichTheLoai(_du_lieu_mau(), _cau_hinh_mau()).phan_phoi_hai_moc
+    assert list(bang.columns) == ["moc", "the_loai_chinh", "thoi_luong_phut"]
+    assert set(bang["the_loai_chinh"]) == {"pop", "rock"}
+    assert len(bang) == 6
 
 
 def test_bang_thap_ky_gom_nhom_dung() -> None:
@@ -216,3 +224,42 @@ def test_tra_loi_cau_hoi_dong_hang(
     tom_tat = tra_loi_cau_hoi(_du_lieu_mau().assign(popularity=50))
     assert tom_tat["nhom_pho_bien_nhat"] == "pop, rock"
     assert np.isclose(tom_tat["phan_tram_thay_doi (rock)"], -25.0)
+
+
+def test_tra_loi_cau_hoi_nhom_thieu_du_lieu_mot_moc(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nhom cao nhat chi co o mot moc: ghi khong_du_du_lieu, khong phat loi."""
+    _ghi_cau_hinh_tam(tmp_path, monkeypatch)
+    df = pd.DataFrame(
+        {
+            "nam_phat_hanh": [1970, 1970, 2020, 2020],
+            "the_loai_chinh": ["pop", "pop", "pop", "rock"],
+            "popularity": [50, 60, 40, 90],
+            "duration_ms": [240000, 220000, 180000, 200000],
+        }
+    )
+    tom_tat = tra_loi_cau_hoi(df)
+    assert tom_tat["nhom_pho_bien_nhat"] == "rock"
+    assert tom_tat["phan_tram_thay_doi (rock)"] == "khong_du_du_lieu_o_ca_hai_moc"
+
+
+def test_tra_loi_cau_hoi_thieu_cot_bat_buoc(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Thieu cot bat buoc phai phat ThieuCotError."""
+    _ghi_cau_hinh_tam(tmp_path, monkeypatch)
+    df_thieu = _du_lieu_mau().drop(columns=["popularity"])
+    with pytest.raises(ThieuCotError):
+        tra_loi_cau_hoi(df_thieu)
+
+
+def test_tra_loi_cau_hoi_cot_toan_gia_tri_thieu(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cot bat buoc toan NaN phai phat LoiDuLieuSpotify."""
+    _ghi_cau_hinh_tam(tmp_path, monkeypatch)
+    df_nan = _du_lieu_mau()
+    df_nan["popularity"] = np.nan
+    with pytest.raises(LoiDuLieuSpotify):
+        tra_loi_cau_hoi(df_nan)
