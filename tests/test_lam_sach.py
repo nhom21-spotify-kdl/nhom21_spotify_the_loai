@@ -213,3 +213,36 @@ def test_lam_sach_mot_tham_so_chuan_hoa_nhan(
     assert kq["id"].tolist() == ["t01", "t02", "t03", "t10", "t11"]
     assert kq["the_loai_chinh"].tolist() == [
         "Pop", "Rock", "Pop", "Khac", "Hip-Hop/Rap"]
+
+
+def test_lam_sach_loai_popularity_ngoai_mien(bo):
+    """Ca bien: popularity < 0 hoac > 100 phai bi loai bo."""
+    df = pd.DataFrame({
+        "id": ["a", "b", "c"],
+        "release_date": ["1990", "2000", "2010"],
+        "popularity": [-5, 50, 120],
+        "duration_ms": [180000, 200000, 190000],
+    })
+    kq = bo.lam_sach(df)
+    assert kq["id"].tolist() == ["b"]
+
+
+def test_lam_sach_loai_ngay_khong_ton_tai_nhu_31_thang_2(bo):
+    """Ca bien: ngay khong co that nhu 2020-02-31 phai bi coi la sai dinh dang."""
+    assert BoLamSachSpotify.trich_nam("2020-02-31") is None
+    df = pd.DataFrame({
+        "id": ["a", "b"],
+        "release_date": ["2020-02-31", "2020-02-29"],
+        "popularity": [50, 60],
+        "duration_ms": [180000, 200000],
+    })
+    kq = bo.lam_sach(df)
+    assert kq["id"].tolist() == ["b"]
+
+
+def test_thong_ke_lam_sach_sau_nhieu_hon_truoc_bao_loi(bo):
+    """Kiem tra tham so sau duoc doi chieu hop le trong thong_ke_lam_sach."""
+    truoc = pd.DataFrame({"id": ["a"]})
+    sau = pd.DataFrame({"id": ["a", "b"]})
+    with pytest.raises(LoiDuLieuSpotify):
+        bo.thong_ke_lam_sach(truoc, sau)
