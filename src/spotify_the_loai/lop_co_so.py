@@ -1,4 +1,4 @@
-"""Lop co so: Lop ngoai le rieng va lop truu tuong nap du lieu"""
+"""Lop co so: cac lop ngoai le rieng va lop truu tuong nap du lieu."""
 
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -29,25 +29,28 @@ class BoNapNguon(ABC):
             cot_bat_buoc: danh sach cac cot bat buoc trong tep.
         """
         self.duong_dan = Path(duong_dan)
-        self.cot_bat_buoc = cot_bat_buoc
+        self.cot_bat_buoc = list(cot_bat_buoc)
 
     def kiem_tra_tep(self) -> None:
-        """Kiem tra tep co ton tai.
+        """Kiem tra tep du lieu co ton tai tren dia hay khong.
 
         Tra ve:
             None.
 
         Ngoai le:
-            LoiDuLieuSpotify khi khong tim thay tep.
+            LoiDuLieuSpotify: khi khong tim thay tep du lieu.
         """
         if not self.duong_dan.is_file():
-            raise LoiDuLieuSpotify(f"Khong tim thay tep du lieu {self.duong_dan} !")
+            raise LoiDuLieuSpotify(f"Khong tim thay tep du lieu: {self.duong_dan}")
 
     def kiem_tra_bang(self, bang_du_lieu: pd.DataFrame) -> None:
-        """Kiem tra bang du cot bat buoc, khong rong, khong co cot toan gia tri thieu (NaN).
+        """Kiem tra bang khong rong, du cot bat buoc va khong co cot toan NaN.
 
         Tham so:
             bang_du_lieu: bang du lieu vua doc.
+
+        Tra ve:
+            None.
 
         Ngoai le:
             LoiDuLieuSpotify: khi bang rong hoac cot bat buoc toan gia tri thieu.
@@ -55,33 +58,24 @@ class BoNapNguon(ABC):
         """
         if bang_du_lieu.empty:
             raise LoiDuLieuSpotify(f"Tep du lieu rong: {self.duong_dan}")
-        
+
         thieu = [cot for cot in self.cot_bat_buoc if cot not in bang_du_lieu.columns]
         if thieu:
             raise ThieuCotError(f"{self.duong_dan} thieu cot: {thieu}")
-        
+
         for cot in self.cot_bat_buoc:
             if bang_du_lieu[cot].isna().all():
-                raise LoiDuLieuSpotify(f"{self.duong_dan}: cot '{cot}' toan gia tri thieu.")
+                raise LoiDuLieuSpotify(
+                    f"{self.duong_dan}: cot '{cot}' toan gia tri thieu."
+                )
 
-    def _doc_csv(self, kieu_cot: dict[str, type]) -> pd.DataFrame:
-        """Doc tep CSV theo kieu cot rieng cua tung nguon roi kiem tra bang.
-
-        Tham so:
-            kieu_cot: ten cot can doc o dang chuoi, rieng cua tung tep.
-
-        Tra ve:
-            DataFrame du lieu tho, chua lam sach.
-
-        Ngoai le:
-            LoiDuLieuSpotify: khi khong co tep, tep rong hoac sai dinh dang CSV.
-            ThieuCotError: khi thieu cot bat buoc.
-        """
+    def _doc_csv(self, kieu_cot: dict[str, object]) -> pd.DataFrame:
+        """Kiem tra tep, doc CSV theo kieu cot chi dinh va kiem tra luoc do bang."""
         self.kiem_tra_tep()
         try:
-            bang = pd.read_csv(self.duong_dan, dtype=kieu_cot)
-        except (pd.errors.EmptyDataError, pd.errors.ParserError) as loi:
-            raise LoiDuLieuSpotify(f"{self.duong_dan} rong hoac sai dinh dang CSV") from loi
+            bang = pd.read_csv(self.duong_dan, dtype=kieu_cot, low_memory=False)
+        except pd.errors.EmptyDataError as loi:
+            raise LoiDuLieuSpotify(f"Tep du lieu rong: {self.duong_dan}") from loi
         self.kiem_tra_bang(bang)
         return bang
 

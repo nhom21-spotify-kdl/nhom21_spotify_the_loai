@@ -8,14 +8,14 @@ import pytest
 GOC = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GOC / "src"))
 
-from spotify_the_loai.cau_hinh import doc_cau_hinh
-from spotify_the_loai.lop_co_so import (
+from spotify_the_loai.cau_hinh import doc_cau_hinh  # noqa: E402
+from spotify_the_loai.lop_co_so import (  # noqa: E402
     BoNapNguon,
     LoiCauHinhError,
     LoiDuLieuSpotify,
     ThieuCotError,
 )
-from spotify_the_loai.nap import (
+from spotify_the_loai.nap import (  # noqa: E402
     NapArtistsCsv,
     NapTracksCsv,
     nap_du_lieu,
@@ -39,18 +39,14 @@ CAU_HINH_MAU = {
 
 def test_nap_tracks_binh_thuong(tmp_path):
     duong_dan = tmp_path / "tracks.csv"
-    # Tep co id va name, co 2 bai hat -> bang doc ra phai co 2 dong
     duong_dan.write_text("id,name\nid_1,Bai_hat_1\nid_2,Bai_hat_2\n", encoding="utf-8")
 
     bang = NapTracksCsv(duong_dan, ["id", "name"]).doc_du_lieu()
-
-    if len(bang) != 2:
-        raise AssertionError("Bang phai co 2 dong")
+    assert len(bang) == 2
 
 
 def test_nap_tracks_thieu_cot_bat_buoc(tmp_path):
     duong_dan = tmp_path / "tracks.csv"
-    # Tep co id va name, nhung ta doi them cot popularity -> ThieuCotError
     duong_dan.write_text("id,name\nid_1,Bai_hat_1\nid_2,Bai_hat_2\n", encoding="utf-8")
 
     with pytest.raises(ThieuCotError):
@@ -58,7 +54,6 @@ def test_nap_tracks_thieu_cot_bat_buoc(tmp_path):
 
 
 def test_nap_tracks_tep_khong_ton_tai(tmp_path):
-    # Tep khong duoc tao nen khong ton tai -> LoiDuLieuSpotify
     duong_dan = tmp_path / "tracks.csv"
 
     with pytest.raises(LoiDuLieuSpotify):
@@ -67,7 +62,6 @@ def test_nap_tracks_tep_khong_ton_tai(tmp_path):
 
 def test_nap_tracks_bang_rong(tmp_path):
     duong_dan = tmp_path / "tracks.csv"
-    # Tep chi co dong tieu de id va name, khong co bai hat nao -> LoiDuLieuSpotify
     duong_dan.write_text("id,name\n", encoding="utf-8")
 
     with pytest.raises(LoiDuLieuSpotify):
@@ -76,7 +70,6 @@ def test_nap_tracks_bang_rong(tmp_path):
 
 def test_nap_tracks_tep_rong_hoan_toan(tmp_path):
     duong_dan = tmp_path / "tracks.csv"
-    # Tep 0 byte, khong co dong tieu de -> LoiDuLieuSpotify
     duong_dan.write_text("", encoding="utf-8")
 
     with pytest.raises(LoiDuLieuSpotify):
@@ -85,7 +78,6 @@ def test_nap_tracks_tep_rong_hoan_toan(tmp_path):
 
 def test_nap_tracks_cot_toan_gia_tri_thieu(tmp_path):
     duong_dan = tmp_path / "tracks.csv"
-    # Cot id bo trong o moi dong -> LoiDuLieuSpotify
     duong_dan.write_text("id,name\n,Bai_hat_1\n,Bai_hat_2\n", encoding="utf-8")
 
     with pytest.raises(LoiDuLieuSpotify):
@@ -94,13 +86,10 @@ def test_nap_tracks_cot_toan_gia_tri_thieu(tmp_path):
 
 def test_nap_tracks_ngay_phat_hanh_dang_chuoi(tmp_path):
     duong_dan = tmp_path / "tracks.csv"
-    # release_date lan nam va ngay day du, phai giu nguyen dinh dang chuoi
     duong_dan.write_text("id,release_date\nid_1,1975\nid_2,1980-05-01\n", encoding="utf-8")
 
     bang = NapTracksCsv(duong_dan, ["id", "release_date"]).doc_du_lieu()
-
-    if bang["release_date"].tolist() != ["1975", "1980-05-01"]:
-        raise AssertionError("release_date phai la chuoi nguyen ban")
+    assert bang["release_date"].tolist() == ["1975", "1980-05-01"]
 
 
 # ---------- NapArtistsCsv ----------
@@ -108,18 +97,14 @@ def test_nap_tracks_ngay_phat_hanh_dang_chuoi(tmp_path):
 
 def test_nap_artists_binh_thuong(tmp_path):
     duong_dan = tmp_path / "artists.csv"
-    # Tep co id va genres, co 2 nghe si -> bang doc ra phai co 2 dong
     duong_dan.write_text("id,genres\nid_1,pop\nid_2,rock\n", encoding="utf-8")
 
     bang = NapArtistsCsv(duong_dan, ["id", "genres"]).doc_du_lieu()
-
-    if len(bang) != 2:
-        raise AssertionError("Bang phai co 2 dong")
+    assert len(bang) == 2
 
 
 def test_nap_artists_thieu_cot_bat_buoc(tmp_path):
     duong_dan = tmp_path / "artists.csv"
-    # Tep co id va name, nhung ta doi them cot genres -> ThieuCotError
     duong_dan.write_text("id,name\nid_1,Nghe_si_1\nid_2,Nghe_si_2\n", encoding="utf-8")
 
     with pytest.raises(ThieuCotError):
@@ -127,7 +112,6 @@ def test_nap_artists_thieu_cot_bat_buoc(tmp_path):
 
 
 def test_nap_artists_tep_khong_ton_tai(tmp_path):
-    # Tep khong duoc tao nen khong ton tai -> LoiDuLieuSpotify
     duong_dan = tmp_path / "artists.csv"
 
     with pytest.raises(LoiDuLieuSpotify):
@@ -136,7 +120,6 @@ def test_nap_artists_tep_khong_ton_tai(tmp_path):
 
 def test_nap_artists_bang_rong(tmp_path):
     duong_dan = tmp_path / "artists.csv"
-    # Tep chi co dong tieu de id va genres, khong co nghe si nao -> LoiDuLieuSpotify
     duong_dan.write_text("id,genres\n", encoding="utf-8")
 
     with pytest.raises(LoiDuLieuSpotify):
@@ -145,7 +128,6 @@ def test_nap_artists_bang_rong(tmp_path):
 
 def test_nap_artists_cot_toan_gia_tri_thieu(tmp_path):
     duong_dan = tmp_path / "artists.csv"
-    # Cot genres bo trong o moi dong -> LoiDuLieuSpotify
     duong_dan.write_text("id,genres\nid_1,\nid_2,\n", encoding="utf-8")
 
     with pytest.raises(LoiDuLieuSpotify):
@@ -154,20 +136,16 @@ def test_nap_artists_cot_toan_gia_tri_thieu(tmp_path):
 
 def test_nap_artists_id_nghe_si_dang_chuoi(tmp_path):
     duong_dan = tmp_path / "artists.csv"
-    # Ma id 001 khong duoc bi doc thanh so 1, phai giu nguyen dang chuoi
     duong_dan.write_text("id,genres\n001,pop\n", encoding="utf-8")
 
     bang = NapArtistsCsv(duong_dan, ["id", "genres"]).doc_du_lieu()
-
-    if bang["id"].tolist() != ["001"]:
-        raise AssertionError("id phai giu nguyen chuoi 001")
+    assert bang["id"].tolist() == ["001"]
 
 
 # ---------- BoNapNguon ----------
 
 
 def test_bo_nap_nguon_khong_tao_truc_tiep():
-    # BoNapNguon la lop truu tuong nen tao truc tiep phai bao TypeError
     with pytest.raises(TypeError):
         BoNapNguon("tracks.csv", ["id"])
 
@@ -177,40 +155,33 @@ def test_bo_nap_nguon_khong_tao_truc_tiep():
 
 def test_nap_theo_cau_hinh_chon_lop_tracks(tmp_path):
     duong_dan = tmp_path / "tracks.csv"
-    # Ten tep khop tracks_tho trong cau hinh mau -> doc bang tracks, 1 dong
     duong_dan.write_text("id,name\nid_1,Bai_hat_1\n", encoding="utf-8")
 
     bang = nap_theo_cau_hinh(duong_dan, CAU_HINH_MAU)
-
-    if len(bang) != 1:
-        raise AssertionError("Bang phai co 1 dong")
+    assert len(bang) == 1
 
 
 def test_nap_theo_cau_hinh_chon_lop_artists(tmp_path):
     duong_dan = tmp_path / "artists.csv"
-    # Ten tep khop artists_tho trong cau hinh mau -> doc bang artists, 1 dong
     duong_dan.write_text("id,genres\nid_1,pop\n", encoding="utf-8")
 
     bang = nap_theo_cau_hinh(duong_dan, CAU_HINH_MAU)
-
-    if len(bang) != 1:
-        raise AssertionError("Bang phai co 1 dong")
+    assert len(bang) == 1
 
 
 def test_nap_theo_cau_hinh_ten_tep_khong_khop(tmp_path):
-    # Ten tep khong khop nguon nao trong cau hinh mau -> LoiCauHinhError
     duong_dan = tmp_path / "nguon_khac.csv"
+    duong_dan.write_text("cot_la_1,cot_la_2\n1,2\n", encoding="utf-8")
 
     with pytest.raises(LoiCauHinhError):
         nap_theo_cau_hinh(duong_dan, CAU_HINH_MAU)
 
 
-# ---------- nap_du_lieu (doc cau_hinh.yaml that, chay pytest tu thu muc goc) ----------
+# ---------- nap_du_lieu ----------
 
 
 def test_nap_du_lieu_binh_thuong(tmp_path):
     duong_dan = tmp_path / "tracks.csv"
-    # Tep co du 6 cot bat buoc cua tracks trong cau_hinh.yaml, 1 bai hat -> bang co 1 dong
     duong_dan.write_text(
         "id,name,popularity,duration_ms,id_artists,release_date\n"
         "id_1,Bai_hat_1,60,210000,['id_Nghe_si_1'],1975\n",
@@ -218,14 +189,52 @@ def test_nap_du_lieu_binh_thuong(tmp_path):
     )
 
     bang = nap_du_lieu(duong_dan)
+    assert len(bang) == 1
 
-    if len(bang) != 1:
-        raise AssertionError("Bang phai co 1 dong")
+
+def test_nap_du_lieu_thu_muc_hop_nhat_hai_nguon(tmp_path):
+    (tmp_path / "tracks.csv").write_text(
+        "id,name,popularity,duration_ms,id_artists,release_date\n"
+        "t1,Bai 1,60,210000,['a1'],1975\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "artists.csv").write_text(
+        "id,followers,genres,name,popularity\n"
+        "a1,1000,['pop'],Nghe si 1,55\n",
+        encoding="utf-8",
+    )
+
+    bang = nap_du_lieu(tmp_path)
+    assert len(bang) == 1
+    assert bang["the_loai_chinh"].tolist() == ["Pop"]
+
+
+def test_nap_du_lieu_nhan_dien_theo_cot_tracks(tmp_path):
+    duong_dan = tmp_path / "du_lieu_bai_hat_moi.csv"
+    duong_dan.write_text(
+        "id,name,popularity,duration_ms,id_artists,release_date\n"
+        "id_1,Bai_hat_1,60,210000,['id_Nghe_si_1'],1975\n",
+        encoding="utf-8",
+    )
+
+    bang = nap_du_lieu(duong_dan)
+    assert len(bang) == 1
+
+
+def test_nap_du_lieu_nhan_dien_theo_cot_artists(tmp_path):
+    duong_dan = tmp_path / "du_lieu_nghe_si_moi.csv"
+    duong_dan.write_text(
+        "id,followers,genres,name,popularity\n"
+        "art_1,1000,['pop'],Nghe_si_1,55\n",
+        encoding="utf-8",
+    )
+
+    bang = nap_du_lieu(duong_dan)
+    assert len(bang) == 1
 
 
 def test_nap_du_lieu_thieu_cot_bat_buoc(tmp_path):
     duong_dan = tmp_path / "tracks.csv"
-    # Tep chi co cot id, thieu cac cot bat buoc khac
     duong_dan.write_text("id\nid_1\n", encoding="utf-8")
 
     with pytest.raises(ThieuCotError):
@@ -233,7 +242,6 @@ def test_nap_du_lieu_thieu_cot_bat_buoc(tmp_path):
 
 
 def test_nap_du_lieu_tep_khong_ton_tai(tmp_path):
-    # Ten tep khop cau hinh nhung tep khong duoc tao -> LoiDuLieuSpotify
     duong_dan = tmp_path / "tracks.csv"
 
     with pytest.raises(LoiDuLieuSpotify):
@@ -241,8 +249,8 @@ def test_nap_du_lieu_tep_khong_ton_tai(tmp_path):
 
 
 def test_nap_du_lieu_ten_tep_khong_khop(tmp_path):
-    # Ten tep khong khop nguon nao trong cau_hinh.yaml -> LoiCauHinhError
     duong_dan = tmp_path / "nguon_khac.csv"
+    duong_dan.write_text("cot_la_1,cot_la_2\n1,2\n", encoding="utf-8")
 
     with pytest.raises(LoiCauHinhError):
         nap_du_lieu(duong_dan)
@@ -252,22 +260,17 @@ def test_nap_du_lieu_ten_tep_khong_khop(tmp_path):
 
 
 def test_doc_cau_hinh_binh_thuong():
-    # Doc cau_hinh.yaml that cua du an, phai co nhom duong_dan
     cau_hinh = doc_cau_hinh(GOC / "cau_hinh.yaml")
-
-    if "duong_dan" not in cau_hinh:
-        raise AssertionError("Cau hinh phai co nhom duong_dan")
+    assert "duong_dan" in cau_hinh
 
 
 def test_doc_cau_hinh_tep_khong_ton_tai(tmp_path):
-    # Tep cau hinh khong duoc tao -> LoiCauHinhError
     with pytest.raises(LoiCauHinhError):
         doc_cau_hinh(tmp_path / "khong_co.yaml")
 
 
 def test_doc_cau_hinh_thieu_khoa(tmp_path):
     duong_dan = tmp_path / "cau_hinh.yaml"
-    # Tep chi co nhom du_an, thieu cac nhom bat buoc khac -> LoiCauHinhError
     duong_dan.write_text("du_an:\n  seed: 42\n", encoding="utf-8")
 
     with pytest.raises(LoiCauHinhError):
@@ -276,8 +279,42 @@ def test_doc_cau_hinh_thieu_khoa(tmp_path):
 
 def test_doc_cau_hinh_tep_rong(tmp_path):
     duong_dan = tmp_path / "cau_hinh.yaml"
-    # Tep rong khong phai tu dien -> LoiCauHinhError
     duong_dan.write_text("", encoding="utf-8")
 
     with pytest.raises(LoiCauHinhError):
         doc_cau_hinh(duong_dan)
+
+
+def test_nap_du_lieu_bang_rong(tmp_path):
+    """Ca bien tren ham cong khai: bang tracks rong phai nem LoiDuLieuSpotify."""
+    duong_dan = tmp_path / "tracks.csv"
+    duong_dan.write_text(
+        "id,name,popularity,duration_ms,id_artists,release_date\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(LoiDuLieuSpotify):
+        nap_du_lieu(duong_dan)
+
+
+def test_nap_du_lieu_cot_toan_gia_tri_thieu(tmp_path):
+    """Ca bien tren ham cong khai: cot bat buoc toan NaN phai nem LoiDuLieuSpotify."""
+    duong_dan = tmp_path / "tracks.csv"
+    duong_dan.write_text(
+        "id,name,popularity,duration_ms,id_artists,release_date\n"
+        "t1,Bai 1,,210000,['a1'],1980\n"
+        "t2,Bai 2,,180000,['a2'],1990\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(LoiDuLieuSpotify):
+        nap_du_lieu(duong_dan)
+
+
+def test_nap_artists_loai_dong_id_thieu_nan(tmp_path):
+    """Dam bao dong co id la NaN trong artists.csv thuc su bi loai bo."""
+    duong_dan = tmp_path / "artists.csv"
+    duong_dan.write_text(
+        "id,genres\na1,['pop']\n,['rock']\n  ,['jazz']\n",
+        encoding="utf-8",
+    )
+    bang = NapArtistsCsv(duong_dan, ["id", "genres"]).doc_du_lieu()
+    assert bang["id"].tolist() == ["a1"]
