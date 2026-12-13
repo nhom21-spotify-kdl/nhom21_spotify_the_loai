@@ -22,10 +22,10 @@ loc_thoi_gian:
 
 cot_bat_buoc:
   tracks: ["id", "name", "popularity", "duration_ms", "id_artists", "release_date"]
-  artists: ["id", "followers", "name",  "genres", "popularity"]
+  artists: ["id", "followers", "name", "genres", "popularity"]
 
 quy_tac_hop_nhat:
-  cach_lay_nghe_si: "nghe_si_dau_tien" # Lay ID nghe si chinh dau tien trong danh sach id_artists
+  cach_lay_nghe_si: "nghe_si_dau_tien"
   nhan_mac_dinh_thieu_the_loai: "Khac"
   loai_tru_khi_xep_hang: ["Khac"]
 
@@ -41,5 +41,10 @@ ngoai_le_the_loai: ["therapy", "vibraphone", "grand rapids", "rapa nui"]
 
 khoa_trung_noi_dung: ["name", "artists", "duration_ms"]
 
+gioi_han_popularity: [0, 100]
+
 bieu_do:
   dpi: 150
+
+phan_tich:
+  so_bai_toi_thieu: 1
