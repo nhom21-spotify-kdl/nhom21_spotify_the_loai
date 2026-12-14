@@ -13,8 +13,8 @@ SRC_DIR = GOC_DU_AN / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from spotify_the_loai.hop_nhat import BoHopNhatSpotify
-from spotify_the_loai.lop_co_so import (
+from spotify_the_loai.hop_nhat import BoHopNhatSpotify  # noqa: E402
+from spotify_the_loai.lop_co_so import (  # noqa: E402
     LoiCauHinhError,
     LoiDuLieuSpotify,
     ThieuCotError,
