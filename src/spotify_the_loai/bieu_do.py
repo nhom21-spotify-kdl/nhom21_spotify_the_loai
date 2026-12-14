@@ -14,9 +14,7 @@ from .phan_tich import BoPhanTichTheLoai
 class BoVeBieuDoSpotify:
     """Tao va luu cac bieu do truc quan hoa ket qua phan tich Spotify."""
 
-    def __init__(
-        self, bo_phan_tich: BoPhanTichTheLoai, dpi: int = 150
-    ) -> None:
+    def __init__(self, bo_phan_tich: BoPhanTichTheLoai, dpi: int = 150) -> None:
         """Khoi tao bo ve bieu do tu doi tuong phan tich da kiem tra du lieu.
 
         Tham so:
@@ -32,27 +30,16 @@ class BoVeBieuDoSpotify:
         self._dpi = int(dpi)
 
     def _nhom_cao_thap(self) -> list[str]:
-        """Lay ten cac nhom pho bien nhat va it pho bien nhat (gom ca nhom dong hang).
-
-        Tra ve:
-            Danh sach ten nhom khong trung lap, nhom pho bien nhat dung truoc.
-        """
-        bang = self._bo.bang_the_loai
-        diem = bang["trung_vi_do_pho_bien"]
-        cao = list(bang.loc[diem == diem.max(), "the_loai_chinh"])
-        thap = list(bang.loc[diem == diem.min(), "the_loai_chinh"])
-        return list(dict.fromkeys([*cao, *thap]))
+        """Lay ten cac nhom pho bien nhat va it pho bien nhat (gom ca nhom dong hang)."""
+        tom_tat = self._bo.ket_qua_tom_tat
+        ten: list[str] = []
+        for khoa in ("nhom_pho_bien_nhat", "nhom_it_pho_bien_nhat"):
+            ten.extend(x.strip() for x in str(tom_tat[khoa]).split(",") if x.strip())
+        return list(dict.fromkeys(ten))
 
     @staticmethod
     def _nhan_moc(moc: list[int]) -> str:
-        """Tao nhan 'nam' hoac 'nam_dau-nam_cuoi' cho mot moc thoi gian.
-
-        Tham so:
-            moc: danh sach [nam_dau, nam_cuoi].
-
-        Tra ve:
-            Chuoi nhan cua moc.
-        """
+        """Tao nhan 'nam' hoac 'nam_dau-nam_cuoi' cho mot moc thoi gian."""
         return str(moc[0]) if moc[0] == moc[1] else f"{moc[0]}-{moc[1]}"
 
     def ve_pho_bien_theo_the_loai(self, thu_muc_ra: Path) -> Path:
@@ -85,6 +72,7 @@ class BoVeBieuDoSpotify:
             else:
                 mau_sac.append("#F29BB2")
 
+        # Dung Figure truc tiep (khong dung plt.show()) de chay an toan khong can giao dien
         fig = Figure(figsize=(9.4, 5))
         ax = fig.subplots()
         bars = ax.barh(
@@ -92,11 +80,9 @@ class BoVeBieuDoSpotify:
             tong_hop["trung_vi_do_pho_bien"],
             color=mau_sac,
         )
-        nam_bd, nam_kt = self._bo._bo_loc.khoang_nam
-        ax.set_xlim(
-            left=0,
-            right=max(100.0, diem_cao * 1.25),
-        )
+        nam_bd, nam_kt = self._bo.khoang_nam
+        # Giu truc bat dau tu 0 va dung thang diem 0-100 cua Spotify
+        ax.set_xlim(left=0, right=100.0)
         ax.set_xlabel("Điểm phổ biến trung vị (thang điểm 0–100)")
         ax.set_ylabel("Nhóm thể loại âm nhạc")
         ax.set_title(
@@ -119,13 +105,26 @@ class BoVeBieuDoSpotify:
         for idx, bar in enumerate(bars):
             gia_tri = bar.get_width()
             so_bai = int(tong_hop.loc[idx, "so_bai_hat"])
-            ax.text(
-                gia_tri + 1.0,
-                bar.get_y() + bar.get_height() / 2,
-                f"{gia_tri:.1f} (n={so_bai:,})",
-                va="center",
-                fontsize=8.5,
-            )
+            nhan_chu = f"{gia_tri:.1f} (n={so_bai:,})"
+            # Neu thanh qua dai (>80), dat nhan ben trong thanh de khong tran khoi moc 100
+            if gia_tri > 80.0:
+                ax.text(
+                    gia_tri - 1.5,
+                    bar.get_y() + bar.get_height() / 2,
+                    nhan_chu,
+                    va="center",
+                    ha="right",
+                    color="white",
+                    fontsize=8.5,
+                )
+            else:
+                ax.text(
+                    gia_tri + 1.0,
+                    bar.get_y() + bar.get_height() / 2,
+                    nhan_chu,
+                    va="center",
+                    fontsize=8.5,
+                )
 
         tep_ra = thu_muc_ra / "h1_pho_bien_theo_the_loai.png"
         fig.tight_layout()
@@ -153,8 +152,7 @@ class BoVeBieuDoSpotify:
         gia_tri_cu = [float(bien_dong.loc[n, "trung_vi_moc_dau"]) for n in nhom_chon]
         gia_tri_moi = [float(bien_dong.loc[n, "trung_vi_moc_cuoi"]) for n in nhom_chon]
 
-        loc_tg = self._bo._cau_hinh["loc_thoi_gian"]
-        moc_cu, moc_moi = loc_tg["moc_qua_khu"], loc_tg["moc_hien_tai"]
+        moc_cu, moc_moi = self._bo.moc_thoi_gian
         nhan_cu = self._nhan_moc(moc_cu)
         nhan_moi = self._nhan_moc(moc_moi)
 
@@ -227,34 +225,20 @@ class BoVeBieuDoSpotify:
             ThieuCotError: khi thieu cot bat buoc.
         """
         df_hai_moc = self._bo.phan_phoi_hai_moc
-        loc_tg = self._bo._cau_hinh["loc_thoi_gian"]
-        moc_cu, moc_moi = loc_tg["moc_qua_khu"], loc_tg["moc_hien_tai"]
+        moc_cu, moc_moi = self._bo.moc_thoi_gian
         cac_moc = [
-            (self._nhan_moc(moc_cu), "#B7E4C7", moc_cu),
-            (self._nhan_moc(moc_moi), "#529E73", moc_moi),
+            (self._nhan_moc(moc_cu), "#B7E4C7"),
+            (self._nhan_moc(moc_moi), "#529E73"),
         ]
 
         nhom_hop_le = []
-        df_loc = getattr(self._bo, "_df_loc", None)
         for nhom in self._nhom_cao_thap():
-            if "the_loai_chinh" in df_hai_moc.columns:
-                df_nhom = df_hai_moc[df_hai_moc["the_loai_chinh"] == nhom]
-                theo_moc = [
-                    df_nhom.loc[df_nhom["moc"] == nhan, "thoi_luong_phut"].tolist()
-                    for nhan, _, _ in cac_moc
-                ]
-            elif df_loc is not None:
-                df_nhom = df_loc[df_loc["the_loai_chinh"] == nhom]
-                theo_moc = [
-                    df_nhom.loc[
-                        df_nhom["nam_phat_hanh"].between(m[0], m[1]),
-                        "thoi_luong_phut",
-                    ].tolist()
-                    for _, _, m in cac_moc
-                ]
-            else:
-                theo_moc = []
-            if theo_moc and all(theo_moc):
+            df_nhom = df_hai_moc[df_hai_moc["the_loai_chinh"] == nhom]
+            theo_moc = [
+                df_nhom.loc[df_nhom["moc"] == nhan, "thoi_luong_phut"].tolist()
+                for nhan, _ in cac_moc
+            ]
+            if all(theo_moc):
                 nhom_hop_le.append((nhom, theo_moc))
         if not nhom_hop_le:
             raise LoiDuLieuSpotify("Khong nhom nao co du lieu o ca hai moc de ve.")
@@ -301,7 +285,7 @@ class BoVeBieuDoSpotify:
             fontweight="bold",
         )
         ax.legend(
-            handles=[Patch(color=m, label=f"Giai đoạn {nhan}") for nhan, m, _ in cac_moc],
+            handles=[Patch(color=m, label=f"Giai đoạn {nhan}") for nhan, m in cac_moc],
             loc="upper right",
         )
         ax.grid(axis="y", linestyle="--", alpha=0.4)
@@ -334,7 +318,7 @@ class BoVeBieuDoSpotify:
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
-    """Ve cac bieu do ket qua tu du lieu sach va luu vao thu_muc_ra.
+    """Lop vo mong: ve cac bieu do ket qua tu du lieu sach va luu vao thu_muc_ra.
 
     Tham so:
         df: bang du lieu da lam sach.
