@@ -30,6 +30,44 @@ class BoNapNguon(ABC):
         """
         self.duong_dan = Path(duong_dan)
         self.cot_bat_buoc = list(cot_bat_buoc)
+        self._so_dong_doc = 0
+        self._so_dong_loai = 0
+        self._ly_do_loai = ""
+
+    def __repr__(self) -> str:
+        """Tra ve bieu dien chuoi cua bo nap de ghi nhat ky.
+
+        Tra ve:
+            Chuoi gom ten lop va ten tep du lieu.
+        """
+        return f"{type(self).__name__}(tep='{self.duong_dan.name}')"
+
+    @property
+    def so_dong_doc(self) -> int:
+        """Lay so dong doc duoc tu tep o lan nap gan nhat.
+
+        Tra ve:
+            So dong truoc khi loai dong hong.
+        """
+        return self._so_dong_doc
+
+    @property
+    def so_dong_loai(self) -> int:
+        """Lay so dong bi loai ngay khi nap o lan nap gan nhat.
+
+        Tra ve:
+            So dong bi loai (0 neu khong loai dong nao).
+        """
+        return self._so_dong_loai
+
+    @property
+    def ly_do_loai(self) -> str:
+        """Lay ly do loai dong o lan nap gan nhat.
+
+        Tra ve:
+            Chuoi mo ta ly do; chuoi rong neu khong loai dong nao.
+        """
+        return self._ly_do_loai
 
     def kiem_tra_tep(self) -> None:
         """Kiem tra tep du lieu co ton tai tren dia hay khong.
@@ -77,7 +115,14 @@ class BoNapNguon(ABC):
         except pd.errors.EmptyDataError as loi:
             raise LoiDuLieuSpotify(f"Tep du lieu rong: {self.duong_dan}") from loi
         self.kiem_tra_bang(bang)
+        self._so_dong_doc = len(bang)
+        self._ghi_nhan_loai(0, "")
         return bang
+
+    def _ghi_nhan_loai(self, so_dong_loai: int, ly_do: str) -> None:
+        """Ghi nhan so dong bi loai khi nap va ly do, dung cho nhat ky."""
+        self._so_dong_loai = int(so_dong_loai)
+        self._ly_do_loai = ly_do if so_dong_loai else ""
 
     @abstractmethod
     def doc_du_lieu(self) -> pd.DataFrame:

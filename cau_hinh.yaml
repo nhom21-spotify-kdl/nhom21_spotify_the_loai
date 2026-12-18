@@ -4,6 +4,14 @@ du_an:
   cau_hoi: "Trong giai doan 1970-2020, nhom the loai am nhac nao dat diem pho bien trung vi cao nhat, chenh lech bao nhieu diem so voi nhom thap nhat, va thoi luong trung vi (phut) cua hai nhom nay thay doi bao nhieu phan tram giua thap nien 1970 (1970-1979) voi giai doan 2010-2020?"
   seed: 42
 
+nguon_du_lieu:
+  - ten: "Spotify tracks 1921-2020 (bai hat)"
+    loai: "csv"
+    duong_dan: "data/raw/tracks.csv"
+  - ten: "Spotify artists (nghe si va the loai)"
+    loai: "csv"
+    duong_dan: "data/raw/artists.csv"
+
 duong_dan:
   tracks_tho: "data/raw/tracks.csv"
   artists_tho: "data/raw/artists.csv"
@@ -43,8 +51,19 @@ khoa_trung_noi_dung: ["name", "artists", "duration_ms"]
 
 gioi_han_popularity: [0, 100]
 
-bieu_do:
-  dpi: 150
-
 phan_tich:
   so_bai_toi_thieu: 1
+
+bang_ket_qua:
+  ten_tep:
+    pho_bien_theo_the_loai: "b1_pho_bien_theo_the_loai.csv"
+    bien_dong_thoi_luong: "b2_bien_dong_thoi_luong.csv"
+    thoi_luong_theo_thap_ky: "b3_thoi_luong_theo_thap_ky.csv"
+
+bieu_do:
+  dpi: 150
+  ten_tep:
+    pho_bien_theo_the_loai: "h1_pho_bien_theo_the_loai.png"
+    thoi_luong_hai_giai_doan: "h2_thoi_luong_hai_giai_doan.png"
+    phan_phoi_hai_moc: "h3_phan_phoi_hai_moc.png"
+    thoi_luong_theo_thap_ky: "h4_thoi_luong_theo_thap_ky.png"
