@@ -1,7 +1,9 @@
 """Mo-dun hop nhat du lieu bai hat (tracks) va nghe si (artists)."""
 
 import ast
+from functools import lru_cache
 import logging
+import re
 from typing import Any
 
 import pandas as pd
@@ -12,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class BoHopNhatSpotify:
-    """Hop nhat bang tracks voi bang artists va phan loai nhom the loai chinh."""
+    """Hop nhat bang tracks voi bang artists va gan nhom the loai chinh cho moi bai."""
 
     COT_LOI_TRACKS = ("id", "id_artists")
     COT_LOI_ARTISTS = ("id", "genres")
@@ -49,6 +51,16 @@ class BoHopNhatSpotify:
         self._nhan_mac_dinh: str = str(
             quy_tac.get("nhan_mac_dinh_thieu_the_loai", "Khac")
         )
+        # Moi nhom mot bieu thuc chinh quy khop tu khoa theo ranh gioi tu (\b),
+        # tranh bat nham chuoi con nhu 'dancehall' (dance), 'piedmont' (edm)
+        self._mau_nhom: dict[str, re.Pattern[str]] = {
+            nhom: re.compile(
+                r"\b(?:" + "|".join(re.escape(str(tk).lower()) for tk in tu_khoa) + r")\b"
+            )
+            for nhom, tu_khoa in self._nhom_the_loai.items()
+            if tu_khoa
+        }
+        self._phan_loai_co_dem = lru_cache(maxsize=None)(self._phan_loai_chuoi)
         self._thong_ke_khop: dict[str, int] = {}
 
     def __repr__(self) -> str:
@@ -96,34 +108,44 @@ class BoHopNhatSpotify:
     def phan_loai_the_loai(self, chuoi_genres: object) -> str:
         """Quy doi danh sach the loai tho cua nghe si ve mot nhom the loai chinh.
 
+        Moi the loai tho duoc so khop tu khoa cua tung nhom theo ranh gioi tu; nhom
+        khop voi nhieu the loai tho nhat duoc chon (da so), hoa thi uu tien nhom khai
+        bao truoc trong cau_hinh.yaml.
+
         Tham so:
             chuoi_genres: gia tri o cot genres (vi du "['pop', 'dance pop']").
 
         Tra ve:
-            Ten nhom the loai khop tu khoa trong cau hinh, hoac nhan mac dinh.
+            Ten nhom the loai chiem da so, hoac nhan mac dinh neu khong khop nhom nao.
         """
         if chuoi_genres is None or pd.isna(chuoi_genres):
             return self._nhan_mac_dinh
+        return self._phan_loai_co_dem(str(chuoi_genres))
+
+    def _phan_loai_chuoi(self, chuoi_genres: str) -> str:
+        """Phan loai mot chuoi genres (ket qua duoc luu dem theo chuoi)."""
         try:
-            ds_genres = ast.literal_eval(str(chuoi_genres))
+            ds_genres = ast.literal_eval(chuoi_genres)
         except (ValueError, SyntaxError):
             return self._nhan_mac_dinh
-
         if not isinstance(ds_genres, list) or len(ds_genres) == 0:
             return self._nhan_mac_dinh
 
-        # Gop cac the loai con thanh chuoi thuong; thay ngoai le bang khoang trang
-        # de tranh ghep dinh ky tu hai ben tao ra tu khoa gia
-        van_ban = " ".join(str(g).lower() for g in ds_genres)
-        for nl in self._ngoai_le:
-            van_ban = van_ban.replace(nl, " ")
+        so_phieu = dict.fromkeys(self._mau_nhom, 0)
+        for the_loai in ds_genres:
+            van_ban = str(the_loai).lower()
+            # Xoa cac cum ngoai le (vi du 'grand rapids') truoc khi so khop
+            for nl in self._ngoai_le:
+                van_ban = van_ban.replace(nl, " ")
+            for nhom, mau in self._mau_nhom.items():
+                if mau.search(van_ban):
+                    so_phieu[nhom] += 1
 
-        # Uu tien khop theo thu tu nhom khai bao trong cau_hinh.yaml
-        for nhom, tu_khoa in self._nhom_the_loai.items():
-            for tk in tu_khoa:
-                if str(tk).lower() in van_ban:
-                    return nhom
-        return self._nhan_mac_dinh
+        nhieu_nhat = max(so_phieu.values(), default=0)
+        if nhieu_nhat == 0:
+            return self._nhan_mac_dinh
+        # dict giu thu tu khai bao nen nhom dau tien dat so phieu cao nhat thang khi hoa
+        return next(nhom for nhom, phieu in so_phieu.items() if phieu == nhieu_nhat)
 
     def _kiem_tra_dau_vao(
         self, tracks_df: pd.DataFrame, artists_df: pd.DataFrame
