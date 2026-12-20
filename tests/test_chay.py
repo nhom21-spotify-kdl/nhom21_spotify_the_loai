@@ -109,10 +109,12 @@ def test_main_giai_doan_tat_ca_tich_hop_that(
     assert tom_tat["seed"] == 2026
     assert tom_tat["so_dong_sach"] > 0
     assert len(tom_tat["bang"]) == 3
-    assert len(tom_tat["hinh"]) == 3
+    assert len(tom_tat["hinh"]) == 4
     assert all((tmp_path / p).is_file() for p in tom_tat["bang"])
     assert all((tmp_path / p).is_file() for p in tom_tat["hinh"])
-    assert (tmp_path / "ket_qua" / "nhat_ky.log").is_file()
+    nhat_ky = (tmp_path / "ket_qua" / "nhat_ky.log").read_text(encoding="utf-8")
+    assert "Nap tracks: vao=11, ra=11, loai=0" in nhat_ky
+    assert tom_tat["so_dong_tho"] == 11
 
 
 def test_main_thieu_tep_cau_hinh_tra_ma_loi(
@@ -132,6 +134,37 @@ def test_main_phan_tich_khi_chua_lam_sach_tra_ma_loi(
     tep_ch = _tao_cau_hinh_day_du(tmp_path)
     ma_thoat = chay.main(["--giai-doan", "phan-tich", "--cau-hinh", str(tep_ch)])
     assert ma_thoat != 0
+
+
+def test_main_du_lieu_mau_voi_cau_hinh_goc_chay_het(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Cau_hinh.yaml goc chay tren du lieu mau (du lieu khac du lieu nhom) van thoat 0."""
+    monkeypatch.setattr(chay, "GOC", tmp_path)
+    shutil.copyfile(GOC_DU_AN / "cau_hinh.yaml", tmp_path / "cau_hinh.yaml")
+    thu_muc_raw = tmp_path / "data" / "raw"
+    thu_muc_raw.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(TRACKS_MAU, thu_muc_raw / "tracks.csv")
+    shutil.copyfile(ARTISTS_MAU, thu_muc_raw / "artists.csv")
+
+    assert chay.main(["--giai-doan", "tat-ca"]) == 0
+    assert "[xong] bieu-do" in capsys.readouterr().out
+    assert (tmp_path / "ket_qua" / "tom_tat.json").is_file()
+
+
+def test_main_loi_cau_hinh_in_ro_khoa(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Cau hinh sai kieu thi thoat ma khac 0 va thong bao neu ro khoa, khong in truy vet."""
+    monkeypatch.setattr(chay, "GOC", tmp_path)
+    noi_dung = (GOC_DU_AN / "cau_hinh.yaml").read_text(encoding="utf-8")
+    (tmp_path / "cau_hinh.yaml").write_text(
+        noi_dung.replace("dpi: 150", "dpi: abc"), encoding="utf-8"
+    )
+    assert chay.main(["--giai-doan", "nap"]) != 0
+    loi = capsys.readouterr().err
+    assert "bieu_do.dpi" in loi
+    assert "Traceback" not in loi
 
 
 def test_main_giai_doan_khong_hop_le_tra_ma_loi() -> None:
