@@ -1,5 +1,6 @@
 """Kiem thu don vi cho mo-dun hop_nhat (BoHopNhatSpotify)."""
 
+import logging
 import sys
 from pathlib import Path
 
@@ -119,7 +120,7 @@ def test_hop_nhat_cau_hinh_thieu_khoa() -> None:
         BoHopNhatSpotify({"du_an": {"nhom": "21"}})
 
 
-def test_tach_nghe_si_dau_tien_ca_bien() -> None:
+def test_tach_nghe_si_dau_tien_chuoi_hong_hoac_rong() -> None:
     """Kiem tra ham tinh tach_nghe_si_dau_tien voi cac gia tri hop le va loi."""
     assert BoHopNhatSpotify.tach_nghe_si_dau_tien("['art_1', 'art_2']") == "art_1"
     assert BoHopNhatSpotify.tach_nghe_si_dau_tien("[]") is None
@@ -166,3 +167,45 @@ def test_hop_nhat_cau_hinh_cach_lay_nghe_si_khong_hop_le(cau_hinh_mau: dict) -> 
     cau_hinh_sai["quy_tac_hop_nhat"] = {"cach_lay_nghe_si": "khong_hop_le"}
     with pytest.raises(LoiCauHinhError):
         BoHopNhatSpotify(cau_hinh_sai)
+
+
+def test_phan_loai_the_loai_tu_khoa_rap_trong_tu_khac(cau_hinh_mau: dict) -> None:
+    """The loai chua chuoi 'rap' ben trong mot tu khac khong bi xep vao Hip-Hop/Rap."""
+    bo_hop_nhat = BoHopNhatSpotify(cau_hinh_mau)
+    assert bo_hop_nhat.phan_loai_the_loai("['grand rapids indie']") == "Khac"
+    assert bo_hop_nhat.phan_loai_the_loai("['musica rapa nui']") == "Khac"
+    assert bo_hop_nhat.phan_loai_the_loai("['therapy']") == "Khac"
+    assert bo_hop_nhat.phan_loai_the_loai("['jazz vibraphone']") == "Jazz/Blues"
+    assert bo_hop_nhat.phan_loai_the_loai("['j-rap']") == "Hip-Hop/Rap"
+    assert bo_hop_nhat.phan_loai_the_loai("['gangsta rap']") == "Hip-Hop/Rap"
+
+
+def test_hop_nhat_ghi_nhat_ky_khong_khop(
+    cau_hinh_mau: dict,
+    du_lieu_mau: tuple[pd.DataFrame, pd.DataFrame],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Dam bao hop_nhat ghi log so bai hat khong khop khoa nghe si."""
+    tracks_df, artists_df = du_lieu_mau
+    bo_hop_nhat = BoHopNhatSpotify(cau_hinh_mau)
+    with caplog.at_level(logging.INFO):
+        _ = bo_hop_nhat.hop_nhat(tracks_df, artists_df)
+    assert "khong_khop=2" in caplog.text
+
+
+def test_phan_loai_the_loai_khop_theo_ranh_gioi_tu(cau_hinh_mau: dict) -> None:
+    """Tu khoa khop theo ranh gioi tu: 'dancehall', 'piedmont blues' khong bi bat nham."""
+    bo = BoHopNhatSpotify(cau_hinh_mau)
+    assert bo.phan_loai_the_loai("['dancehall']") == "Khac"
+    assert bo.phan_loai_the_loai("['piedmont blues']") == "Jazz/Blues"
+    assert bo.phan_loai_the_loai("['barockinterpreten']") == "Khac"
+    assert bo.phan_loai_the_loai("['k-pop']") == "Pop"
+
+
+def test_phan_loai_the_loai_chon_nhom_da_so(cau_hinh_mau: dict) -> None:
+    """Nghe si co nhieu the loai hip hop hon pop thi thuoc Hip-Hop/Rap; hoa thi theo thu tu."""
+    bo = BoHopNhatSpotify(cau_hinh_mau)
+    assert bo.phan_loai_the_loai("['hip hop', 'pop rap', 'rap', 'trap']") == "Hip-Hop/Rap"
+    assert bo.phan_loai_the_loai("['dance pop', 'pop']") == "Pop"
+    # Hoa 1-1: Pop khai bao truoc Rock trong cau_hinh.yaml
+    assert bo.phan_loai_the_loai("['pop rock']") == "Pop"

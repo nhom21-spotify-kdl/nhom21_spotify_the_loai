@@ -1,4 +1,16 @@
-data/
+# Moi truong ao va bo nho dem
 .venv/
 __pycache__/
+*.pyc
+.pytest_cache/
+
+# Du lieu va ket qua sinh ra tu ma (nop rieng trong goi zip)
+data/
 ket_qua/
+
+# Tep tam cua trinh soan thao va he dieu hanh
+.vscode/
+.idea/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db

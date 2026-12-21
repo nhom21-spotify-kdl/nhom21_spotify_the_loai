@@ -1,147 +1,251 @@
-# Phan tich do pho bien va bien dong thoi luong cac nhom the loai am nhac tren Spotify (1970-2020)
+# Phân tích độ phổ biến và biến động thời lượng các thể loại âm nhạc trên Spotify (1970–2020)
+
+Đồ án cuối kỳ môn **Python cho Khoa học Dữ liệu (MTH10605)** — **Nhóm 21** — Khoa Toán - Tin học, Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM.
+
+| STT | Họ và tên | MSSV | Phần phụ trách |
+| :--- | :--- | :--- | :--- |
+| 1 | Tô Nguyễn Thảo Ngọc | 25280029 | Mô-đun làm sạch (`lam_sach.py`, `test_lam_sach.py`), nội dung `SLIDE.pdf`. |
+| 2 | Nguyễn Thị Yến Vy | 25280080 | Mô-đun phân tích (`phan_tich.py`, `test_phan_tich.py`), điểm vào CLI (`chay.py`, `test_chay.py`), `tu_dien_du_lieu.md`, `BAO_CAO.pdf`. |
+| 3 | Vũ Thị Quỳnh Như | 25280089 | Hợp nhất và trực quan hóa (`hop_nhat.py`, `test_hop_nhat.py`, `bieu_do.py`, `test_bieu_do.py`), `README.md`, `SLIDE.pdf`. |
+| 4 | Lương Huỳnh Kỳ Anh | 25280092 | Lớp cơ sở và ngoại lệ (`lop_co_so.py`), cấu hình (`cau_hinh.py`, `cau_hinh.yaml`), nạp dữ liệu (`nap.py`, `test_nap.py`), `__init__.py`, `BAO_CAO.pdf`. |
 
 ## Cau hoi phan tich
 
-> Trong giai đoạn **1970–2020**, nhóm thể loại âm nhạc nào đạt điểm phổ biến trung vị cao nhất, chênh lệch bao nhiêu điểm so với nhóm thấp nhất, và thời lượng trung vị (phút) của hai nhóm này thay đổi bao nhiêu phần trăm giữa thập niên 1970 (**1970–1979**) với giai đoạn **2010–2020**?
-
-**Lý do chọn đại lượng trung vị (median):**
-- Chỉ số độ phổ biến (`popularity`, thang `0–100` điểm) có phân phối lệch phải mạnh do lượng lớn bản thu lưu trữ ít lượt nghe (`0` điểm).
-- Thời lượng bài hát (`duration_ms`, quy đổi sang phút) chứa nhiều giá trị ngoại lai rất lớn (bản giao hưởng, opera, DJ set dài từ 30 đến hơn 90 phút).
-- Dùng **trung vị** giúp phản ánh đúng bài hát điển hình của từng nhóm thể loại mà không bị kéo lệch bởi các giá trị cực trị như trung bình cộng.
+Trong giai đoạn **1970–2020**, nhóm thể loại âm nhạc nào đạt điểm phổ biến trung vị cao nhất, chênh lệch bao nhiêu điểm so với nhóm thấp nhất (nếu đồng hạng thì xét tất cả các nhóm đồng hạng), và thời lượng trung vị (phút) của hai nhóm này thay đổi bao nhiêu phần trăm giữa thập niên 1970 (**1970–1979**) với giai đoạn **2010–2020**?
 
 ## Nguon du lieu
 
-Dự án hợp nhất hai nguồn dữ liệu độc lập theo khóa định danh nghệ sĩ từ bộ dữ liệu công khai **Spotify Dataset 1921-2020, 600k+ Tracks** (thu thập qua Spotify Web API):
-- **Đường dẫn bộ dữ liệu gốc:** https://www.kaggle.com/datasets/yamaerenay/spotify-dataset-19212020-600k-tracks
-- **Giấy phép sử dụng:** **Community Data License Agreement - Sharing - Version 1.0 (`CDLA-Sharing-1.0`)** — cho phép tải về, xử lý, phân tích và chia sẻ lại cho mục đích học tập, nghiên cứu phi thương mại kèm ghi nhận nguồn dữ liệu từ Spotify / Kaggle.
+- **Bộ dữ liệu:** Spotify Dataset 1921–2020, 600k+ Tracks (tác giả: Yamac Eren Ay).
+- **Liên kết tải gốc:** <https://www.kaggle.com/datasets/yamaerenay/spotify-dataset-19212020-600k-tracks> (cần đăng nhập Kaggle để tải).
+- **Giấy phép:** CC0: Public Domain, theo mục License của trang Kaggle nêu trên.
+- **Hai tệp nguồn có cấu trúc khác nhau, ghép với nhau theo khóa nghệ sĩ:**
 
-Hai tệp dữ liệu thô đặt trong `data/raw/` (chỉ đọc, không chỉnh sửa):
-1. `data/raw/tracks.csv` (**586.672 dòng, 20 cột**, dung lượng ~116 MB): thông tin từng bài hát gồm định danh `id`, tên bài `name`, ngày phát hành `release_date`, danh sách mã nghệ sĩ `id_artists`, điểm phổ biến `popularity` (thang `0–100`) và thời lượng `duration_ms` (mili-giây).
-2. `data/raw/artists.csv` (**1.162.095 dòng, 5 cột**, dung lượng ~68 MB): thông tin từng nghệ sĩ gồm định danh `id`, tên nghệ sĩ `name`, số người theo dõi `followers`, điểm phổ biến nghệ sĩ `popularity` và danh sách thể loại `genres`.
+| Tệp | Số dòng | Số cột | Dung lượng | Nội dung |
+| :--- | ---: | ---: | ---: | :--- |
+| `data/raw/tracks.csv` | 586.672 | 20 | 111.366.271 byte | Từng bài hát: `id`, `name`, `popularity`, `duration_ms`, `explicit`, `artists`, `id_artists`, `release_date` và 12 đặc trưng âm thanh. |
+| `data/raw/artists.csv` | 1.162.095 | 5 | 64.893.749 byte | Từng nghệ sĩ: `id`, `followers`, `genres`, `name`, `popularity`. |
+
+- **Tổng số dòng thô:** 1.748.767 (`so_dong_tho` trong `tom_tat.json`).
+- **Mốc thời gian:** cột `release_date` của `tracks.csv`, có ba dạng `YYYY`, `YYYY-MM`, `YYYY-MM-DD`.
+- **Mã băm SHA-256** để kiểm tra tệp tải về đúng bản gốc:
+
+| Tệp | SHA-256 |
+| :--- | :--- |
+| `tracks.csv` | `8a08c199bd93438783e915470ec3ea1142c1267f2da48b7d1315d2b9f5d39cf9` |
+| `artists.csv` | `2d3e4987d59379dc615656772f24feeaa695515aeffc81d9eb2abb49c955740f` |
+
+- **Từ điển dữ liệu:** kiểu dữ liệu, đơn vị và miền giá trị của từng cột nằm ở `tai_lieu/tu_dien_du_lieu.md`.
+- Thư mục `data/` không được đưa lên GitHub (`.gitignore`); hai tệp thô được nộp kèm trong gói nộp bài, tại `data/raw/`.
 
 ## Cach chay
 
-Thực hiện tuần tự các lệnh dưới đây từ thư mục gốc của kho mã (không cần kết nối mạng sau khi đã cài thư viện và đặt tệp dữ liệu thô):
+Thực hiện mọi bước dưới đây **tại thư mục gốc của kho mã** (thư mục chứa `chay.py`). Cần Python **3.12 trở lên**.
+
+**Bước 1. Tạo và kích hoạt môi trường ảo**
+
+```bash
+python -m venv .venv
+```
+
+Windows (PowerShell):
 
 ```powershell
-# 1. Tao va kich hoat moi truong ao (Windows PowerShell)
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
+```
 
-# (Tren Linux / macOS dung: source .venv/bin/activate)
+macOS / Linux:
 
-# 2. Cai dat dung phien ban thu vien phu thuoc
+```bash
+source .venv/bin/activate
+```
+
+**Bước 2. Cài thư viện (phiên bản đã ghim)**
+
+```bash
 pip install -r requirements.txt
+```
 
-# 3. Tai tracks.csv va artists.csv tu trang Kaggle o muc Nguon du lieu
-#    va dat vao thu muc data/raw/ (giu nguyen ten tep):
-#    - data/raw/tracks.csv
-#    - data/raw/artists.csv
+**Bước 3. Đặt dữ liệu thô vào `data/raw/`**
 
-# 4. Chay toan bo quy trinh (nap -> lam sach -> phan tich -> ve bieu do)
+1. Nếu gói nộp bài đã có sẵn `data/raw/tracks.csv` và `data/raw/artists.csv` thì bỏ qua bước tải.
+2. Nếu chưa có: tải bộ dữ liệu từ liên kết Kaggle ở mục **Nguon du lieu**, giải nén, rồi chép **đúng hai tệp** `tracks.csv` và `artists.csv` (các tệp khác trong gói tải về không dùng) vào `data/raw/`. Cần tạo thư mục `data/raw/` nếu chưa có.
+3. Kiểm tra mã băm (so với bảng SHA-256 ở trên):
+
+```powershell
+Get-FileHash data\raw\tracks.csv -Algorithm SHA256
+Get-FileHash data\raw\artists.csv -Algorithm SHA256
+```
+
+```bash
+sha256sum data/raw/tracks.csv data/raw/artists.csv
+```
+
+Đặt tệp đúng tên như trên; không mở bằng Excel rồi lưu lại, vì sẽ làm đổi dạng ngày tháng gốc.
+
+**Bước 4. Chạy kiểm thử (không cần mạng, không cần dữ liệu thô)**
+
+```bash
+pytest -q
+```
+
+Kiểm thử chạy trên các tệp mẫu nhỏ trong `tests/du_lieu_mau/`.
+
+**Bước 5. Chạy toàn bộ quy trình**
+
+```bash
 python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
+```
 
-# Co the chay tung giai doan rieng le:
+Kết quả mong đợi: màn hình in lần lượt bốn dòng rồi thoát với mã `0` (tổng thời gian dưới 5 phút, cần khoảng 2 GB RAM trống):
+
+```text
+[xong] nap
+[xong] lam-sach
+[xong] phan-tich
+[xong] bieu-do
+```
+
+Các tệp được sinh ra:
+
+| Nhóm | Tệp |
+| :--- | :--- |
+| Dữ liệu trung gian và dữ liệu sạch | `data/interim/tracks_artists_merged.csv`, `data/processed/spotify_sach.csv` |
+| Ba bảng kết quả | `ket_qua/bang/b1_pho_bien_theo_the_loai.csv`, `ket_qua/bang/b2_bien_dong_thoi_luong.csv`, `ket_qua/bang/b3_thoi_luong_theo_thap_ky.csv` |
+| Ba biểu đồ PNG (150 dpi) | `ket_qua/hinh/h1_pho_bien_theo_the_loai.png`, `ket_qua/hinh/h2_thoi_luong_hai_giai_doan.png`, `ket_qua/hinh/h3_phan_phoi_hai_moc.png` |
+| Tóm tắt và nhật ký | `ket_qua/tom_tat.json` (13 khóa, UTF-8), `ket_qua/nhat_ky.log` |
+
+Chạy riêng từng giai đoạn (tùy chọn; giai đoạn sau cần đầu ra của giai đoạn trước):
+
+```bash
 python chay.py --giai-doan nap
 python chay.py --giai-doan lam-sach
 python chay.py --giai-doan phan-tich
 python chay.py --giai-doan bieu-do
-
-# 5. Chay kiem thu don vi (khong can mang, khong can tep trong data/)
-pytest -q
 ```
+
+Các thông báo lỗi thường gặp (chương trình in một dòng `[loi] ...` và thoát với mã khác 0, không in truy vết):
+
+| Thông báo | Nguyên nhân | Cách xử lý |
+| :--- | :--- | :--- |
+| `LoiDuLieuSpotify: Khong tim thay tep du lieu ...` | Thiếu hoặc sai tên tệp trong `data/raw/` | Đặt đúng `tracks.csv`, `artists.csv` (Bước 3). |
+| `ThieuCotError: ... thieu cot ...` | Tệp CSV không đúng lược đồ cột | Tải lại tệp gốc từ Kaggle. |
+| `LoiCauHinhError: ...` | `cau_hinh.yaml` thiếu khóa hoặc sai định dạng | Đối chiếu với `cau_hinh.yaml` gốc. |
+| `LoiDuLieuSpotify: Chua co tep du lieu sach ...` | Chạy `phan-tich` hoặc `bieu-do` trước `lam-sach` | Chạy `lam-sach` trước, hoặc dùng `tat-ca`. |
 
 ## Cau truc thu muc
 
 ```text
 nhom21_spotify_the_loai/
-|-- README.md                       # Ban mo ta du an theo 8 muc bat buoc
-|-- PHAN_CONG.md                    # Bang phan cong va so commit tung thanh vien
-|-- requirements.txt                # Cac thu vien phu thuoc ghim phien ban chinh xac
-|-- cau_hinh.yaml                   # Toan bo duong dan, tham so loc va quy tac nhom the loai
-|-- chay.py                         # Diem vao duy nhat cua chuong trinh (CLI argparse)
-|-- .gitignore                      # Loai data/, .venv/, __pycache__/, ket_qua/
-|-- data/
-|   |-- raw/                        # Du lieu goc tracks.csv va artists.csv (CHI DOC)
-|   |-- external/                   # Bang tra cuu ngoai (neu co)
-|   |-- interim/                    # Du lieu trung gian sau hop nhat, sinh tu ma
-|   `-- processed/                  # Du lieu sach dung cho phan tich, sinh tu ma
-|-- src/
-|   `-- spotify_the_loai/
-|       |-- __init__.py             # Xuat 6 ham cong khai bat buoc
-|       |-- cau_hinh.py             # Doc va kiem tra tinh hop le cua cau_hinh.yaml
-|       |-- lop_co_so.py            # Lop ngoai le rieng va lop truu tuong BoNapNguon
-|       |-- nap.py                  # Cac lop con nap tracks.csv, artists.csv
-|       |-- lam_sach.py             # Lop hop nhat va lam sach du lieu Spotify
-|       |-- phan_tich.py            # Lop tong hop thong ke va tra loi cau hoi phan tich
-|       `-- bieu_do.py              # Lop va ham ve bieu do xuat PNG >= 150 dpi
-|-- tests/
-|   |-- du_lieu_mau/                # Du lieu mau nho (< 100 KB) phuc vu kiem thu
-|   |-- test_nap.py
-|   |-- test_lam_sach.py
-|   |-- test_phan_tich.py
-|   `-- test_bieu_do.py
-|-- notebooks/
-|   `-- 1.0-khao-sat-ban-dau.ipynb  # Notebook khao sat du lieu tho ban dau
-|-- ket_qua/
-|   |-- hinh/                       # Cac bieu do ket qua dinh dang .png
-|   |-- bang/                       # Cac bang thong ke tong hop dinh dang .csv
-|   |-- tom_tat.json                # So lieu tong hop chinh ma hoa UTF-8
-|   `-- nhat_ky.log                 # Nhat ky thoi gian va so dong tung giai doan
-`-- tai_lieu/
-    |-- BAO_CAO.pdf
-    |-- SLIDE.pdf
-    `-- tu_dien_du_lieu.md          # Y nghia, don vi va mien gia tri tung cot
+├── README.md                      # Tài liệu này
+├── PHAN_CONG.md                   # Bảng phân công và số commit từng thành viên
+├── requirements.txt               # Thư viện phụ thuộc, ghim phiên bản (pip freeze)
+├── cau_hinh.yaml                  # Đường dẫn, mốc thời gian, nhóm thể loại, seed, dpi
+├── chay.py                        # Điểm vào duy nhất của chương trình
+├── DUONG_DAN_KHO.txt              # Địa chỉ kho GitHub (có trong gói nộp)
+├── .gitignore                     # Loại data/, ket_qua/, .venv/, __pycache__/
+├── data/
+│   ├── raw/                       # Dữ liệu gốc, chỉ đọc: tracks.csv, artists.csv
+│   ├── external/                  # Bảng tra cứu ngoài (đề tài này không dùng, để trống)
+│   ├── interim/                   # Sinh ra từ mã: bảng sau hợp nhất
+│   └── processed/                 # Sinh ra từ mã: bảng sạch dùng cho phân tích
+├── src/
+│   └── spotify_the_loai/
+│       ├── __init__.py            # Xuất 6 hàm công khai
+│       ├── cau_hinh.py            # Đọc và kiểm tra cau_hinh.yaml
+│       ├── lop_co_so.py           # Các lớp ngoại lệ và lớp trừu tượng BoNapNguon
+│       ├── nap.py                 # Hai lớp nạp CSV và hàm nap_du_lieu
+│       ├── hop_nhat.py            # Ghép tracks với artists, gán nhóm thể loại
+│       ├── lam_sach.py            # Làm sạch và thống kê làm sạch
+│       ├── phan_tich.py           # Lọc, tổng hợp, trả lời câu hỏi
+│       └── bieu_do.py             # Vẽ ba biểu đồ PNG
+├── tests/
+│   ├── du_lieu_mau/               # Tệp mẫu nhỏ (dưới 100 KB) cho kiểm thử
+│   ├── test_nap.py
+│   ├── test_hop_nhat.py
+│   ├── test_lam_sach.py
+│   ├── test_phan_tich.py
+│   ├── test_bieu_do.py
+│   └── test_chay.py
+├── notebooks/
+│   └── 1.0-khao-sat-ban-dau.ipynb # Khảo sát ban đầu về khuyết tật dữ liệu
+├── ket_qua/                       # Sinh ra từ mã (không đưa lên GitHub)
+│   ├── hinh/                      # Ba biểu đồ PNG
+│   ├── bang/                      # Ba bảng CSV
+│   ├── tom_tat.json              # Các số liệu chính
+│   └── nhat_ky.log                # Nhật ký lần chạy gần nhất
+└── tai_lieu/
+    ├── BAO_CAO.pdf
+    ├── SLIDE.pdf
+    └── tu_dien_du_lieu.md         # Ý nghĩa, đơn vị, miền giá trị từng cột
 ```
+
+Dữ liệu chảy một chiều: `data/raw/` → `data/interim/` → `data/processed/` → `ket_qua/`. Xóa `interim`, `processed` và `ket_qua` rồi chạy lại một lệnh sẽ tạo lại đầy đủ.
 
 ## Danh sach lop
 
-| Tên lớp | Tệp chứa | Trách nhiệm trong một câu |
+| Tên lớp | Tệp chứa | Trách nhiệm |
 | :--- | :--- | :--- |
-| `LoiDuLieuSpotify` | `src/spotify_the_loai/lop_co_so.py` | Lớp ngoại lệ gốc của dự án cho mọi lỗi dữ liệu và nghiệp vụ. |
-| `ThieuCotError` | `src/spotify_the_loai/lop_co_so.py` | Biểu diễn lỗi khi bảng dữ liệu thiếu một hoặc nhiều cột bắt buộc. |
-| `LoiCauHinhError` | `src/spotify_the_loai/lop_co_so.py` | Biểu diễn lỗi khi tệp cấu hình YAML thiếu khóa hoặc mang giá trị không hợp lệ. |
-| `BoNapNguon` | `src/spotify_the_loai/lop_co_so.py` | Lớp cơ sở trừu tượng định nghĩa giao diện kiểm tra tệp, kiểm tra lược đồ cột và đọc dữ liệu thô. |
-| `NapTracksCsv` | `src/spotify_the_loai/nap.py` | Nạp tệp `tracks.csv` và đối chiếu danh sách cột bắt buộc của bảng bài hát. |
-| `NapArtistsCsv` | `src/spotify_the_loai/nap.py` | Nạp tệp `artists.csv` và đối chiếu danh sách cột bắt buộc của bảng nghệ sĩ. |
-| `BoHopNhatSpotify` | `src/spotify_the_loai/lam_sach.py` | Tách nghệ sĩ chính đầu tiên, ghép bảng bài hát với nghệ sĩ và ánh xạ nhóm thể loại chính. |
-| `BoLamSachSpotify` | `src/spotify_the_loai/lam_sach.py` | Xử lý giá trị thiếu, bản ghi trùng, chuẩn hóa kiểu ngày/số và thống kê số lượng khuyết tật đã làm sạch. |
-| `BoPhanTichTheLoai` | `src/spotify_the_loai/phan_tich.py` | Tính thống kê trung vị độ phổ biến và biến động thời lượng giữa hai giai đoạn để trả lời câu hỏi nghiên cứu. |
-| `BoVeBieuDoSpotify` | `src/spotify_the_loai/bieu_do.py` | Dựng và xuất các biểu đồ trực quan hóa kết quả phân tích ra tệp PNG độ phân giải 150 dpi. |
+| `LoiDuLieuSpotify` | `src/spotify_the_loai/lop_co_so.py` | Ngoại lệ gốc của dự án, mọi lỗi nghiệp vụ đều kế thừa từ lớp này. |
+| `ThieuCotError` | `src/spotify_the_loai/lop_co_so.py` | Báo bảng dữ liệu thiếu một hoặc nhiều cột bắt buộc. |
+| `LoiCauHinhError` | `src/spotify_the_loai/lop_co_so.py` | Báo tệp cấu hình thiếu khóa hoặc có giá trị không hợp lệ. |
+| `BoNapNguon` | `src/spotify_the_loai/lop_co_so.py` | Lớp trừu tượng (`abc.ABC`) kiểm tra tệp, đọc CSV và kiểm tra lược đồ cột; mỗi nguồn dữ liệu cài đè `doc_du_lieu`. |
+| `NapTracksCsv` | `src/spotify_the_loai/nap.py` | Lớp con của `BoNapNguon` đọc `tracks.csv`, giữ `id`, `id_artists`, `release_date` ở dạng chuỗi. |
+| `NapArtistsCsv` | `src/spotify_the_loai/nap.py` | Lớp con của `BoNapNguon` đọc `artists.csv`, bỏ dòng thiếu mã nghệ sĩ và điền `[]` cho thể loại rỗng. |
+| `BoHopNhatSpotify` | `src/spotify_the_loai/hop_nhat.py` | Lấy nghệ sĩ đầu tiên của mỗi bài, ghép trái với `artists`, gán nhóm thể loại và đếm số bài không khớp khóa. |
+| `BoLamSachSpotify` | `src/spotify_the_loai/lam_sach.py` | Trích năm phát hành, ép kiểu số, loại dòng thiếu hoặc trùng, chuẩn hóa nhãn thể loại và thống kê số mục đã xử lý. |
+| `PhanTichCoSo` | `src/spotify_the_loai/phan_tich.py` | Lớp trừu tượng (`abc.ABC`) quy định giao diện `thuc_hien` chung cho các phép phân tích trên bảng đã lọc. |
+| `BoLocDuLieu` | `src/spotify_the_loai/phan_tich.py` | Lọc bản ghi theo khoảng năm và nhóm thể loại, đồng thời quy đổi thời lượng sang phút. |
+| `PhanTichDoPhoBien` | `src/spotify_the_loai/phan_tich.py` | Lớp con của `PhanTichCoSo` tính số bài, trung vị độ phổ biến và trung vị thời lượng theo nhóm thể loại. |
+| `PhanTichBienDongThoiLuong` | `src/spotify_the_loai/phan_tich.py` | Lớp con của `PhanTichCoSo` so sánh thời lượng trung vị của từng thể loại giữa hai mốc thời gian. |
+| `PhanTichThapKy` | `src/spotify_the_loai/phan_tich.py` | Lớp con của `PhanTichCoSo` tính độ phổ biến và thời lượng trung vị theo từng thập kỷ. |
+| `BoPhanTichTheLoai` | `src/spotify_the_loai/phan_tich.py` | Điều phối bộ lọc cùng các phép phân tích và trả về các bảng thống kê và từ điển kết quả. |
+| `BoVeBieuDoSpotify` | `src/spotify_the_loai/bieu_do.py` | Nhận kết quả của `BoPhanTichTheLoai` và vẽ ba biểu đồ PNG vào thư mục đích. |
+
+Quan hệ giữa các lớp:
+
+- **Kế thừa:** `BoNapNguon` có hai lớp con (`NapTracksCsv`, `NapArtistsCsv`); `PhanTichCoSo` có ba lớp con (`PhanTichDoPhoBien`, `PhanTichBienDongThoiLuong`, `PhanTichThapKy`). Mỗi lớp con cài đè một phương thức trừu tượng với cùng giao diện nhưng xử lý khác nhau.
+- **Chứa:** `BoVeBieuDoSpotify` nhận một đối tượng `BoPhanTichTheLoai` qua `__init__` và dùng các bảng của nó; `BoPhanTichTheLoai` dùng `BoLocDuLieu` và các lớp phân tích thành phần.
+- **Sáu hàm công khai** (`nap_du_lieu`, `lam_sach`, `thong_ke_lam_sach`, `tong_hop`, `tra_loi_cau_hoi`, `ve_bieu_do`) chỉ tạo đối tượng của lớp tương ứng rồi gọi phương thức.
 
 ## Quyet dinh lam sach du lieu
 
 | Khuyết tật gặp phải | Cách xử lý | Lý do chọn cách đó |
 | :--- | :--- | :--- |
-| **Giá trị thiếu (`gia_tri_thieu`)**: thiếu tên bài hát (`name`: 71 dòng trong `tracks.csv`), thiếu tên nghệ sĩ (`name`: 3 dòng) hoặc `followers` (11 dòng trong `artists.csv`), hoặc thiếu giá trị ở các cột phân tích chính (`popularity`, `duration_ms`, `release_date`). | Loại bỏ các dòng thiếu ở những cột định danh/phân tích bắt buộc (`id`, `name`, `release_date`, `popularity`, `duration_ms`); điền `0` cho `followers` bị thiếu ở thông tin phụ của nghệ sĩ; ghi nhận số lượng vào nhật ký. | Tỷ lệ dòng thiếu tên bài hát rất nhỏ (`71 / 586.672 ≈ 0,012%`), loại bỏ không làm lệch phân phối; ngược lại nếu điền tên giả hoặc điền trung bình cho `popularity`/`duration_ms` sẽ tạo ra điểm số nhân tạo làm sai lệch trung vị thể loại. |
-| **Bản ghi trùng lặp (`ban_ghi_trung`)**: trùng toàn dòng hoặc trùng khóa định danh `id` bài hát / `id` nghệ sĩ khi ghép bảng. | Khử trùng theo khóa `id` (`keep="first"`) trên cả bảng bài hát và bảng nghệ sĩ trước khi `left merge`. | Mỗi mã Spotify `id` đại diện duy nhất cho một bài hát hoặc nghệ sĩ; nếu không khử trùng `artists.id` trước khi ghép thì một bài hát sẽ bị nhân bản thành nhiều dòng, làm phình sai cỡ mẫu của thể loại đó. |
-| **Kiểu dữ liệu & định dạng chưa đồng nhất (`kieu_sai`)**: `release_date` lưu lẫn cả định dạng đầy đủ `YYYY-MM-DD`, `YYYY-MM` và chỉ có năm `YYYY`; `id_artists` và `genres` lưu dưới dạng chuỗi biểu diễn danh sách (`"['id1', 'id2']"`); có thể xuất hiện thời lượng `duration_ms <= 0` hoặc `popularity` ngoài `[0, 100]`. | Trích xuất 4 ký tự năm đầu tiên và ép kiểu số nguyên thành `nam_phat_hanh` (`errors="coerce"`); phân tích cú pháp an toàn chuỗi danh sách bằng `ast.literal_eval`; lọc bỏ bản ghi có năm không hợp lệ, `duration_ms <= 0` hoặc `popularity` ngoài `[0, 100]`. | Phân tích theo giai đoạn `1970–2020` chỉ cần độ chính xác cấp năm — nếu ép chuẩn `YYYY-MM-DD` cứng nhắc sẽ làm mất toàn bộ các bài hát lịch sử chỉ ghi năm `YYYY` (đặc biệt nhiều ở thập niên 1970), gây thiên lệch nghiêm trọng về phía nhạc hiện đại. |
-| **Danh mục thể loại phân mảnh & khóa nghệ sĩ mồ côi (`danh_muc_chuan_hoa`)**: hàng nghìn nhãn thể loại con chi tiết (`dance pop`, `alt rock`, ...), nghệ sĩ có `genres` rỗng `[]`, và **11.860 bài hát** (`~2,02%`) có mã nghệ sĩ chính không tồn tại trong `artists.csv`. | Lấy nghệ sĩ chính đầu tiên (`nghe_si_dau_tien`), chuẩn hóa chữ thường và gom về **6 nhóm thể loại lớn** theo từ khóa trong `cau_hinh.yaml`; các bài có `genres` rỗng, không khớp từ khóa hoặc không khớp khóa nghệ sĩ được gán nhãn `"Khac"` (ghi nhật ký số dòng không khớp) và tách riêng khi xếp hạng 6 nhóm chính. | Giữ lại `"Khac"` trong bảng sạch giúp bảo toàn quy mô dữ liệu và minh bạch tỷ lệ thiếu nhãn, đồng thời tách `"Khac"` khỏi bảng xếp hạng 6 thể loại để tránh so sánh khập khiễng một nhóm gom tạp với các thể loại âm nhạc xác định. |
+| **Giá trị thiếu** (`gia_tri_thieu` = 61.099 ô): 71 bài thiếu `name`, 49.168 bài có `genres` rỗng (`[]`), 11.860 bài thiếu `genres` vì không khớp nghệ sĩ; không có ô thiếu ở bốn cột lõi `id`, `release_date`, `popularity`, `duration_ms`. | Không điền khuyết. Dòng thiếu ở cột lõi sẽ bị loại (thực tế không có dòng nào). Bài thiếu thể loại được gán nhãn `Khac` và loại khỏi xếp hạng; `name` không dùng trong phân tích nên giữ nguyên. | Điền trung bình hay trung vị sẽ tạo thể loại hoặc độ phổ biến giả. Xóa bài thiếu thể loại làm mất 122.670 bài trong khoảng 1970–2020; giữ nhãn `Khac` thì giữ nguyên quy mô và vẫn đếm được. |
+| **Bản ghi trùng** (`ban_ghi_trung` = 27.251): không có `id` trùng, nhưng 27.251 dòng trùng nội dung (cùng `name`, `artists`, `duration_ms`, khác `id`). | Giữ dòng xuất hiện đầu tiên, loại các dòng sau. | Bản phát hành lại và album tổng hợp làm một bài bị đếm nhiều lần. Nếu giữ nguyên các bản trùng, chênh lệch độ phổ biến là 19 điểm (không phải 17) và Electronic/Dance đứng một mình ở đáy thay vì đồng hạng. |
+| **Sai kiểu dữ liệu** (`kieu_sai` = 138.591): `release_date` không ở dạng đầy đủ `YYYY-MM-DD` (136.489 dòng chỉ có năm, 2.102 dòng dạng `YYYY-MM`); `id_artists` và `genres` lưu dưới dạng chuỗi danh sách; không có `duration_ms` ≤ 0. | Dùng biểu thức chính quy tách năm thành số nguyên `nam_phat_hanh`; ép `popularity`, `duration_ms` sang số; đọc chuỗi danh sách bằng `ast.literal_eval`. | Ép toàn bộ sang ngày đầy đủ sẽ loại 136.489 bài chỉ có năm, trong đó có phần lớn bài thập niên 1970. Phân tích chỉ cần năm nên trích năm là đủ. |
+| **Danh mục chưa chuẩn hóa** (`danh_muc_chuan_hoa` = 500.373): `genres` có 5.366 nhãn thô khác nhau. | Gom về 6 nhóm và `Khac` bằng từ khóa trong `nhom_the_loai`, nhóm khai báo trước được ưu tiên; xóa các chuỗi trong `ngoai_le_the_loai` (`therapy`, `vibraphone`, `grand rapids`, `rapa nui`) trước khi so khớp. | So khớp chuỗi con thuần túy xếp nhầm `jazz vibraphone`, `therapy`,… (chứa `rap`) vào Hip-Hop/Rap: thập niên 1970 khi đó có 89 bài Hip-Hop/Rap thay vì 49 và mức giảm thời lượng tính ra khoảng −14% thay vì −8,14%. |
+| **Khóa không khớp** khi hợp nhất: 11.860 bài không có nghệ sĩ tương ứng trong `artists.csv`. | Ghép trái để giữ nguyên số dòng, gán nhãn `Khac`, ghi số bài không khớp vào nhật ký (`khong_khop=11860`). | Ghép trong sẽ lặng lẽ làm mất các bài này mà không ai biết; ghép trái cho phép đếm và báo cáo chính xác. |
+
+Số dòng bị loại được ghi trong `ket_qua/nhat_ky.log` ở từng giai đoạn: làm sạch loại 27.251 dòng (toàn bộ do trùng nội dung); khi phân tích, từ 559.421 dòng sạch còn 317.585 dòng dùng để xếp hạng (loại 119.166 dòng ngoài 1970–2020 và 122.670 dòng nhãn `Khac`).
 
 ## Ket qua chinh
 
-Các con số tổng hợp giai đoạn **1970–2020** trên 6 nhóm thể loại âm nhạc xác định (đối chiếu với `ket_qua/tom_tat.json`):
+Các con số dưới đây trùng với `ket_qua/tom_tat.json` (`seed = 42`).
 
-- **Nhóm thể loại có độ phổ biến trung vị cao nhất:** **`Hip-Hop/Rap`** với **`46,0` điểm** (`19.333` bài hát).
-- **Nhóm thể loại có độ phổ biến trung vị thấp nhất:** **`Electronic/Dance`** với **`27,0` điểm** (`8.179` bài hát; xếp ngay dưới `Classical/Soundtrack` ở mức `28,0` điểm, còn `Pop` và `Rock` cùng đạt `33,0` điểm, `Jazz/Blues` đạt `31,0` điểm).
-- **Chênh lệch độ phổ biến trung vị (cao nhất so với thấp nhất):** **`19,0` điểm** (`46,0 - 27,0`).
-- **Biến động thời lượng trung vị giữa thập niên `1970–1979` và giai đoạn `2010–2020`:**
-  - **`Hip-Hop/Rap` (nhóm phổ biến nhất):** giảm từ **`4,02` phút** (`1970–1979`) xuống **`3,46` phút** (`2010–2020`), tương ứng mức thay đổi **`-13,99%`** (ngắn đi khoảng `34 giây`).
-  - **`Electronic/Dance` (nhóm thấp nhất):** giảm nhẹ từ **`3,76` phút** (`1970–1979`) xuống **`3,65` phút** (`2010–2020`), tương ứng mức thay đổi **`-2,94%`** (ngắn đi khoảng `7 giây`).
+**Quy mô dữ liệu:** 1.748.767 dòng thô → 559.421 dòng sạch → 317.585 dòng dùng để xếp hạng.
 
-**Diễn giải ý nghĩa thực tế và giới hạn của số liệu:**
-1. **Hiệu ứng thời điểm đo của chỉ số `popularity`:** Trên Spotify, `popularity` phản ánh mức độ nghe gần đây trên nền tảng streaming chứ không phải doanh số bán đĩa lúc bài hát ra mắt. `Hip-Hop/Rap` dẫn đầu trung vị (`46,0` điểm) vì phần lớn danh mục của thể loại này phát hành trong kỷ nguyên streaming (sau 2010) và đang được nghe tích cực, trong khi `Pop` (`207.742` bài) và `Rock` (`77.107` bài) có kho bài hát cũ khổng lồ từ thập niên 1970–1990 ít lượt nghe lại hơn nên kéo trung vị chung xuống `33,0` điểm.
-2. **Xu hướng rút ngắn thời lượng trong kỷ nguyên streaming:** Mức giảm gần **`14%`** của `Hip-Hop/Rap` phản ánh sự dịch chuyển từ các bản old-school rap pha funk/disco dài trên 4 phút ở thập niên 1970 sang cấu trúc bài hát ngắn gọn (~`3,0–3,5` phút) trong giai đoạn `2010–2020`, phù hợp với hành vi nghe trên thiết bị di động và cơ chế tính lượt phát (stream) sau 30 giây của Spotify. Ngược lại, `Electronic/Dance` giữ thời lượng bản chuẩn (radio edit ~`3,6–3,8` phút) tương đối ổn định (`-2,94%`).
-3. **Giới hạn kết luận:** Số lượng bài hát `Hip-Hop/Rap` ở thập niên sơ khai `1970–1979` còn ít hơn nhiều so với `2010–2020`, và quy tắc lấy nghệ sĩ đầu tiên bỏ qua đóng góp thể loại của nghệ sĩ hát cùng (featuring). Ngoài ra, một lượng đáng kể nghệ sĩ độc lập trên Spotify để trống trường `genres` (`[]`), nên kết quả chỉ đại diện cho tập bài hát của các nghệ sĩ đã được gắn nhãn thể loại.
+**Độ phổ biến trung vị, giai đoạn 1970–2020 (thang 0–100):**
+
+| Nội dung | Kết quả |
+| :--- | :--- |
+| Nhóm cao nhất (`nhom_pho_bien_nhat`) | **Hip-Hop/Rap**, 46,0 điểm |
+| Nhóm thấp nhất (`nhom_it_pho_bien_nhat`) | **Classical/Soundtrack** và **Electronic/Dance** đồng hạng, 29,0 điểm |
+| Chênh lệch (`chenh_lech_do_pho_bien`) | **17,0 điểm** |
+
+**Thời lượng trung vị (phút) giữa hai mốc thời gian:**
+
+| Nhóm | 1970–1979 | 2010–2020 | Thay đổi | Số bài 1970–1979 | Số bài 2010–2020 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Hip-Hop/Rap (cao nhất) | 3,763 | 3,457 | **−8,14%** | 49 | 12.246 |
+| Classical/Soundtrack (đồng hạng thấp nhất) | 3,656 | 3,737 | **+2,22%** | 1.343 | 562 |
+| Electronic/Dance (đồng hạng thấp nhất) | 3,755 | 3,705 | **−1,33%** | 118 | 4.264 |
+
+Nhận xét: Hip-Hop/Rap vừa phổ biến nhất vừa là nhóm có thời lượng trung vị rút ngắn rõ nhất; hai nhóm đồng hạng thấp nhất gần như không đổi. Mức giảm của Hip-Hop/Rap dựa trên chỉ 49 bài ở thập niên 1970 nên cần đọc thận trọng.
 
 ## Moi truong
 
-- **Phiên bản Python đã kiểm thử:** `Python 3.12.10` (64-bit)
-- **Hệ điều hành đã chạy thử:** `Windows 10 / Windows 11 (x86_64)`
-- **Hạt giống ngẫu nhiên cố định (`seed`):** `42` (cấu hình trong `cau_hinh.yaml`)
-- **Các thư viện phụ thuộc chính (`requirements.txt`):**
-  - `pandas==3.1.1`
-  - `numpy==2.5.5`
-  - `matplotlib==3.11.2`
-  - `PyYAML==6.0.4`
-  - `pytest==9.2.0`
+- **Yêu cầu:** Python 3.12 trở lên (NumPy 2.5 không hỗ trợ Python 3.11).
+- **Đã chạy thử:** Python 3.14.7 trên Windows 10 / Windows 11 (64-bit, PowerShell).
+- **Thư viện:** toàn bộ phiên bản ghim chính xác trong `requirements.txt`; các thư viện chính là `pandas==3.1.1`, `numpy==2.5.5`, `matplotlib==3.11.2`, `PyYAML==6.0.4`, `pytest==9.2.0`.
+- **Tài nguyên:** chạy toàn bộ không cần mạng, hoàn thành trong dưới 5 phút, cần khoảng 2 GB RAM trống.
