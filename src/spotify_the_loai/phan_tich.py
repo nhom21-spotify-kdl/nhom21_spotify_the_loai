@@ -739,6 +739,7 @@ def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
         Tu dien cac so lieu chinh, dung cho khoa "ket_qua" trong tom_tat.json.
 
     Ngoai le:
+        ThieuCotError: khi df thieu cot bat buoc.
         LoiDuLieuSpotify: khi du lieu hoac cau hinh khong hop le.
     """
     return BoPhanTichTheLoai(df, doc_cau_hinh()).phan_tich_tong_hop()
