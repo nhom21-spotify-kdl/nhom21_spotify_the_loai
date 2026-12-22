@@ -35,7 +35,7 @@ Trong giai đoạn **1970–2020**, nhóm thể loại âm nhạc nào đạt đ
 | `artists.csv` | `2d3e4987d59379dc615656772f24feeaa695515aeffc81d9eb2abb49c955740f` |
 
 - **Từ điển dữ liệu:** kiểu dữ liệu, đơn vị và miền giá trị của từng cột nằm ở `tai_lieu/tu_dien_du_lieu.md`.
-- Thư mục `data/` không được đưa lên GitHub (`.gitignore`); hai tệp thô được nộp kèm trong gói nộp bài, tại `data/raw/`.
+- Hai tệp dữ liệu thô đã có sẵn trong `data/raw/` của kho GitHub (`tracks.csv` được quản lý bằng **Git LFS**). Các thư mục sinh ra từ mã (`data/interim/`, `data/processed/`) không đưa lên GitHub (`.gitignore`).
 
 ## Cach chay
 
@@ -67,9 +67,8 @@ pip install -r requirements.txt
 
 **Bước 3. Đặt dữ liệu thô vào `data/raw/`**
 
-1. Nếu gói nộp bài đã có sẵn `data/raw/tracks.csv` và `data/raw/artists.csv` thì bỏ qua bước tải.
-2. Nếu chưa có: tải bộ dữ liệu từ liên kết Kaggle ở mục **Nguon du lieu**, giải nén, rồi chép **đúng hai tệp** `tracks.csv` và `artists.csv` (các tệp khác trong gói tải về không dùng) vào `data/raw/`. Cần tạo thư mục `data/raw/` nếu chưa có.
-3. Kiểm tra mã băm (so với bảng SHA-256 ở trên):
+1. Hai tệp `data/raw/tracks.csv` và `data/raw/artists.csv` đã có sẵn trong kho. Cần cài **Git LFS** trước khi clone (`git lfs install`); nếu đã clone mà tệp `tracks.csv` chỉ là tệp trỏ nhỏ thì chạy `git lfs pull`.
+2. Không cần tải lại từ Kaggle; chỉ kiểm tra mã băm để đảm bảo tệp đúng bản gốc:
 
 ```powershell
 Get-FileHash data\raw\tracks.csv -Algorithm SHA256
@@ -143,8 +142,7 @@ nhom21_spotify_the_loai/
 ├── requirements.txt               # Thư viện phụ thuộc, ghim phiên bản (pip freeze)
 ├── cau_hinh.yaml                  # Đường dẫn, mốc thời gian, nhóm thể loại, seed, dpi
 ├── chay.py                        # Điểm vào duy nhất của chương trình
-├── DUONG_DAN_KHO.txt              # Địa chỉ kho GitHub (có trong gói nộp)
-├── .gitignore                     # Loại data/, ket_qua/, .venv/, __pycache__/
+├── .gitignore                     # Loại data/interim/, data/processed/, .venv/, __pycache__/
 ├── data/
 │   ├── raw/                       # Dữ liệu gốc, chỉ đọc: tracks.csv, artists.csv
 │   ├── external/                  # Bảng tra cứu ngoài (đề tài không dùng; thư mục rỗng có .gitkeep)
@@ -170,7 +168,7 @@ nhom21_spotify_the_loai/
 │   └── test_chay.py
 ├── notebooks/
 │   └── 1.0-khao-sat-ban-dau.ipynb # Khảo sát ban đầu về khuyết tật dữ liệu
-├── ket_qua/                       # Sinh ra từ mã (không đưa lên GitHub)
+├── ket_qua/                       # Sinh ra từ mã (có trong kho GitHub)
 │   ├── hinh/                      # Bốn biểu đồ PNG
 │   ├── bang/                      # Ba bảng CSV
 │   ├── tom_tat.json              # Các số liệu chính
