@@ -1,7 +1,9 @@
 """Mo-dun hop nhat du lieu bai hat (tracks) va nghe si (artists)."""
 
 import ast
+from functools import lru_cache
 import logging
+import re
 from typing import Any
 
 import pandas as pd
@@ -12,13 +14,17 @@ logger = logging.getLogger(__name__)
 
 
 class BoHopNhatSpotify:
-    """Hop nhat bang tracks voi bang artists va phan loai nhom the loai chinh."""
+    """Hop nhat bang tracks voi bang artists va gan nhom the loai chinh cho moi bai."""
+
+    COT_LOI_TRACKS = ("id", "id_artists")
+    COT_LOI_ARTISTS = ("id", "genres")
 
     def __init__(self, cau_hinh: dict[str, Any]) -> None:
         """Khoi tao bo hop nhat tu tu dien cau hinh du an.
 
         Tham so:
             cau_hinh: tu dien tham so doc tu cau_hinh.yaml.
+
         Ngoai le:
             LoiCauHinhError: khi thieu muc 'nhom_the_loai' hoac 'quy_tac_hop_nhat'.
         """
@@ -45,6 +51,16 @@ class BoHopNhatSpotify:
         self._nhan_mac_dinh: str = str(
             quy_tac.get("nhan_mac_dinh_thieu_the_loai", "Khac")
         )
+        # Moi nhom mot bieu thuc chinh quy khop tu khoa theo ranh gioi tu (\b),
+        # tranh bat nham chuoi con nhu 'dancehall' (dance), 'piedmont' (edm)
+        self._mau_nhom: dict[str, re.Pattern[str]] = {
+            nhom: re.compile(
+                r"\b(?:" + "|".join(re.escape(str(tk).lower()) for tk in tu_khoa) + r")\b"
+            )
+            for nhom, tu_khoa in self._nhom_the_loai.items()
+            if tu_khoa
+        }
+        self._phan_loai_co_dem = lru_cache(maxsize=None)(self._phan_loai_chuoi)
         self._thong_ke_khop: dict[str, int] = {}
 
     def __repr__(self) -> str:
@@ -72,13 +88,15 @@ class BoHopNhatSpotify:
         """Tach ID nghe si chinh dau tien tu chuoi danh sach id_artists.
 
         Tham so:
-            chuoi_id_artists: gia tri o cot id_artists (vi du \"['id1', 'id2']\").
+            chuoi_id_artists: gia tri o cot id_artists (vi du "['id1', 'id2']").
+
         Tra ve:
             Chuoi ID nghe si dau tien, hoac None neu rong/thieu/sai dinh dang.
         """
         if chuoi_id_artists is None or pd.isna(chuoi_id_artists):
             return None
         try:
+            # Dung ast.literal_eval vi chuoi danh sach cua Spotify dung nhay don
             danh_sach = ast.literal_eval(str(chuoi_id_artists))
         except (ValueError, SyntaxError):
             return None
@@ -90,45 +108,70 @@ class BoHopNhatSpotify:
     def phan_loai_the_loai(self, chuoi_genres: object) -> str:
         """Quy doi danh sach the loai tho cua nghe si ve mot nhom the loai chinh.
 
+        Moi the loai tho duoc so khop tu khoa cua tung nhom theo ranh gioi tu; nhom
+        khop voi nhieu the loai tho nhat duoc chon (da so), hoa thi uu tien nhom khai
+        bao truoc trong cau_hinh.yaml.
+
         Tham so:
-            chuoi_genres: gia tri o cot genres (vi du \"['pop', 'dance pop']\").
+            chuoi_genres: gia tri o cot genres (vi du "['pop', 'dance pop']").
+
         Tra ve:
-            Ten nhom the loai khop tu khoa trong cau hinh, hoac nhan mac dinh.
+            Ten nhom the loai chiem da so, hoac nhan mac dinh neu khong khop nhom nao.
         """
         if chuoi_genres is None or pd.isna(chuoi_genres):
             return self._nhan_mac_dinh
+        return self._phan_loai_co_dem(str(chuoi_genres))
+
+    def _phan_loai_chuoi(self, chuoi_genres: str) -> str:
+        """Phan loai mot chuoi genres (ket qua duoc luu dem theo chuoi)."""
         try:
-            ds_genres = ast.literal_eval(str(chuoi_genres))
+            ds_genres = ast.literal_eval(chuoi_genres)
         except (ValueError, SyntaxError):
             return self._nhan_mac_dinh
-
         if not isinstance(ds_genres, list) or len(ds_genres) == 0:
             return self._nhan_mac_dinh
 
-        van_ban = " ".join(str(g).lower() for g in ds_genres)
-        for nl in self._ngoai_le:
-            van_ban = van_ban.replace(nl, "")
+        so_phieu = dict.fromkeys(self._mau_nhom, 0)
+        for the_loai in ds_genres:
+            van_ban = str(the_loai).lower()
+            # Xoa cac cum ngoai le (vi du 'grand rapids') truoc khi so khop
+            for nl in self._ngoai_le:
+                van_ban = van_ban.replace(nl, " ")
+            for nhom, mau in self._mau_nhom.items():
+                if mau.search(van_ban):
+                    so_phieu[nhom] += 1
 
-        for nhom, tu_khoa in self._nhom_the_loai.items():
-            for tk in tu_khoa:
-                if str(tk).lower() in van_ban:
-                    return nhom
-        return self._nhan_mac_dinh
+        nhieu_nhat = max(so_phieu.values(), default=0)
+        if nhieu_nhat == 0:
+            return self._nhan_mac_dinh
+        # dict giu thu tu khai bao nen nhom dau tien dat so phieu cao nhat thang khi hoa
+        return next(nhom for nhom, phieu in so_phieu.items() if phieu == nhieu_nhat)
 
     def _kiem_tra_dau_vao(
         self, tracks_df: pd.DataFrame, artists_df: pd.DataFrame
     ) -> None:
-        """Kiem tra hai bang dau vao khong rong va co du cot bat buoc."""
+        """Kiem tra hai bang dau vao khong rong va du cot bat buoc (gom ca khoa ghep)."""
         if tracks_df is None or tracks_df.empty:
             raise LoiDuLieuSpotify("Bang tracks_df dang rong, khong the hop nhat.")
         if artists_df is None or artists_df.empty:
             raise LoiDuLieuSpotify("Bang artists_df dang rong, khong the hop nhat.")
 
-        cot_tracks = self.cau_hinh.get("cot_bat_buoc", {}).get(
-            "tracks", ["id", "id_artists"]
+        # Luon bao dam cac cot khoa ghep (id, id_artists, genres) duoc kiem tra
+        cot_tracks = list(
+            dict.fromkeys(
+                [
+                    *self.COT_LOI_TRACKS,
+                    *self.cau_hinh.get("cot_bat_buoc", {}).get("tracks", []),
+                ]
+            )
         )
-        cot_artists = self.cau_hinh.get("cot_bat_buoc", {}).get(
-            "artists", ["id", "genres"]
+        cot_artists = list(
+            dict.fromkeys(
+                [
+                    *self.COT_LOI_ARTISTS,
+                    *self.cau_hinh.get("cot_bat_buoc", {}).get("artists", []),
+                ]
+            )
         )
 
         thieu_tracks = [c for c in cot_tracks if c not in tracks_df.columns]
@@ -147,28 +190,34 @@ class BoHopNhatSpotify:
         Tham so:
             tracks_df: bang du lieu bai hat tho.
             artists_df: bang du lieu nghe si tho.
+
         Tra ve:
             Bang DataFrame moi da ghep thong tin nghe si va cot 'the_loai_chinh'.
+
         Ngoai le:
             LoiDuLieuSpotify: khi mot trong hai bang dau vao bi rong.
             ThieuCotError: khi bang dau vao thieu cot bat buoc.
         """
         self._kiem_tra_dau_vao(tracks_df, artists_df)
 
+        # Thao tac tren ban sao de khong lam bien doi DataFrame goc
         tracks_ban_sao = tracks_df.copy()
         tracks_ban_sao["id_nghe_si_chinh"] = tracks_ban_sao["id_artists"].apply(
             self.tach_nghe_si_dau_tien
         )
 
+        # Chi loc nhung nghe si thuc su xuat hien trong tracks truoc khi phan loai
         id_can_tim = set(tracks_ban_sao["id_nghe_si_chinh"].dropna())
         artists_chuan = artists_df.dropna(subset=["id"]).copy()
-        artists_chuan["id"] = artists_chuan["id"].astype(str)
+        artists_chuan["id"] = artists_chuan["id"].astype(str).str.strip()
         artists_chuan = artists_chuan[artists_chuan["id"].isin(id_can_tim)]
+        # Khu trung id nghe si de left merge giu dung quan he nhieu-mot
         artists_chuan = artists_chuan.drop_duplicates(subset=["id"], keep="first")
         artists_chuan["the_loai_chinh"] = artists_chuan["genres"].apply(
             self.phan_loai_the_loai
         )
 
+        # Doi ten cac cot phu cua artists de tranh trung ten voi cot cua tracks
         cot_doi_ten = {"id": "_artist_id_tam"}
         if "name" in artists_chuan.columns:
             cot_doi_ten["name"] = "ten_nghe_si"
@@ -183,6 +232,7 @@ class BoHopNhatSpotify:
             if cot_phu in artists_chuan.columns:
                 cot_chon.append(cot_phu)
 
+        # Ghep trai (left merge) de giu toan bo tracks va dem chinh xac khoa mo coi
         ket_qua = tracks_ban_sao.merge(
             artists_chuan[cot_chon],
             how="left",

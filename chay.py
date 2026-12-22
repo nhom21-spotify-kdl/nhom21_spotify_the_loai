@@ -19,6 +19,12 @@ GOC = Path(__file__).resolve().parent
 logger = logging.getLogger("chay")
 
 THU_TU_GIAI_DOAN = ["nap", "lam-sach", "phan-tich", "bieu-do"]
+# Ten tep bang mac dinh, chi dung khi cau_hinh.yaml khong khai bao bang_ket_qua.ten_tep
+TEN_TEP_BANG_MAC_DINH = {
+    "pho_bien_theo_the_loai": "b1_pho_bien_theo_the_loai.csv",
+    "bien_dong_thoi_luong": "b2_bien_dong_thoi_luong.csv",
+    "thoi_luong_theo_thap_ky": "b3_thoi_luong_theo_thap_ky.csv",
+}
 CAC_KHOA_TOM_TAT = [
     "nhom",
     "thanh_vien",
@@ -104,6 +110,9 @@ def ghi_tom_tat(duong_dan: Path, noi_dung: dict[str, Any]) -> None:
     Tham so:
         duong_dan: duong dan tuyet doi toi ket_qua/tom_tat.json.
         noi_dung: tu dien can ghi; khoa thieu se duoc dien None.
+
+    Tra ve:
+        None.
     """
     day_du = {khoa: noi_dung.get(khoa) for khoa in CAC_KHOA_TOM_TAT}
     duong_dan.parent.mkdir(parents=True, exist_ok=True)
@@ -145,16 +154,17 @@ def danh_sach_nguon(cau_hinh: dict[str, Any]) -> list[dict[str, str]]:
         Danh sach tu dien {ten, loai, duong_dan} dung cho tom_tat.json.
     """
     if cau_hinh.get("nguon_du_lieu"):
-        return list(cau_hinh["nguon_du_lieu"])
+        return [dict(nguon) for nguon in cau_hinh["nguon_du_lieu"]]
     duong_dan = cau_hinh["duong_dan"]
     return [
-        {"ten": "tracks", "loai": "csv", "duong_dan": duong_dan["tracks_tho"]},
-        {"ten": "artists", "loai": "csv", "duong_dan": duong_dan["artists_tho"]},
+        {"ten": ten, "loai": Path(duong_dan[f"{ten}_tho"]).suffix.lstrip("."),
+         "duong_dan": duong_dan[f"{ten}_tho"]}
+        for ten in ("tracks", "artists")
     ]
 
 
 def nap_nguon(cau_hinh: dict[str, Any], ten: str) -> pd.DataFrame:
-    """Nap mot nguon theo dung cau hinh duoc truyen qua --cau-hinh.
+    """Nap mot nguon theo dung cau hinh duoc truyen qua --cau-hinh va ghi nhat ky.
 
     Tham so:
         cau_hinh: tu dien cau hinh.
@@ -168,13 +178,27 @@ def nap_nguon(cau_hinh: dict[str, Any], ten: str) -> pd.DataFrame:
 
     lop_nap = {"tracks": NapTracksCsv, "artists": NapArtistsCsv}[ten]
     duong_dan = GOC / cau_hinh["duong_dan"][f"{ten}_tho"]
-    return lop_nap(duong_dan, cau_hinh["cot_bat_buoc"][ten]).doc_du_lieu()
+    bo_nap = lop_nap(duong_dan, cau_hinh["cot_bat_buoc"][ten])
+    df = bo_nap.doc_du_lieu()
+    logger.info(
+        "Nap %s: vao=%d, ra=%d, loai=%d%s (so cot=%d)",
+        ten,
+        bo_nap.so_dong_doc,
+        len(df),
+        bo_nap.so_dong_loai,
+        f" - ly do: {bo_nap.ly_do_loai}" if bo_nap.so_dong_loai else "",
+        df.shape[1],
+    )
+    return df
 
 
 def giai_doan_nap(
     cau_hinh: dict[str, Any], bo_dem: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     """Nap tung nguon du lieu tho de kiem tra duong dan va luoc do cot.
+
+    so_dong_tho la so dong cua bang bai hat (don vi phan tich), khong cong bang
+    nghe si vi hai bang khac don vi.
 
     Tham so:
         cau_hinh: tu dien cau hinh.
@@ -183,21 +207,14 @@ def giai_doan_nap(
     Tra ve:
         Tu dien cap nhat thong tin nguon du lieu tho cho tom_tat.json.
     """
-    cac_nguon = danh_sach_nguon(cau_hinh)
-    tong_dong = 0
-    for nguon in cac_nguon:
-        df = nap_nguon(cau_hinh, nguon["ten"])
+    so_dong_tho = 0
+    for ten in ("tracks", "artists"):
+        df = nap_nguon(cau_hinh, ten)
         if bo_dem is not None:
-            bo_dem[nguon["ten"]] = df
-        tong_dong += len(df)
-        logger.info(
-            "Nap %s: vao=%d, ra=%d, loai=0 (so cot=%d)",
-            nguon["ten"],
-            len(df),
-            len(df),
-            df.shape[1],
-        )
-    return {"nguon_du_lieu": cac_nguon, "so_dong_tho": tong_dong}
+            bo_dem[ten] = df
+        if ten == "tracks":
+            so_dong_tho = len(df)
+    return {"nguon_du_lieu": danh_sach_nguon(cau_hinh), "so_dong_tho": so_dong_tho}
 
 
 def giai_doan_lam_sach(
@@ -227,7 +244,7 @@ def giai_doan_lam_sach(
         if bo_dem is not None and "artists" in bo_dem
         else nap_nguon(cau_hinh, "artists")
     )
-    so_dong_tho = len(df_tracks) + len(df_artists)
+    so_dong_tho = len(df_tracks)
 
     # Hop nhat tracks va artists, luu ket qua trung gian vao data/interim/
     bo_hop_nhat = BoHopNhatSpotify(cau_hinh)
@@ -298,19 +315,23 @@ def giai_doan_phan_tich(
     thu_muc = GOC / cau_hinh["duong_dan"]["thu_muc_bang"]
     thu_muc.mkdir(parents=True, exist_ok=True)
 
+    ten_tep = {
+        **TEN_TEP_BANG_MAC_DINH,
+        **cau_hinh.get("bang_ket_qua", {}).get("ten_tep", {}),
+    }
     cac_bang = {
-        "b1_pho_bien_theo_the_loai.csv": bo.bang_the_loai,
-        "b2_bien_dong_thoi_luong.csv": bo.bang_bien_dong,
-        "b3_thoi_luong_theo_thap_ky.csv": bo.bang_thap_ky,
+        ten_tep["pho_bien_theo_the_loai"]: bo.bang_the_loai,
+        ten_tep["bien_dong_thoi_luong"]: bo.bang_bien_dong,
+        ten_tep["thoi_luong_theo_thap_ky"]: bo.bang_thap_ky,
     }
     danh_sach: list[str] = []
-    for ten_tep, bang in cac_bang.items():
-        duong_tep = thu_muc / ten_tep
+    for ten, bang in cac_bang.items():
+        duong_tep = thu_muc / ten
         bang.to_csv(duong_tep, index=False, encoding="utf-8")
         danh_sach.append(duong_dan_tuong_doi(duong_tep))
 
     logger.info(
-        "Phan tich: vao=%d, ra=%d, loai=%d",
+        "Phan tich: vao=%d, ra=%d, loai=%d (ly do: ngoai khoang nam hoac nhom bi loai tru)",
         len(df),
         len(bo),
         len(df) - len(bo),
@@ -348,9 +369,15 @@ def giai_doan_bieu_do(
 
     thu_muc = GOC / cau_hinh["duong_dan"]["thu_muc_hinh"]
     thu_muc.mkdir(parents=True, exist_ok=True)
-    bo_ve = BoVeBieuDoSpotify(bo_pt, int(cau_hinh["bieu_do"]["dpi"]))
+    bo_ve = BoVeBieuDoSpotify.tu_cau_hinh(bo_pt, cau_hinh)
     cac_hinh = bo_ve.ve_tat_ca(thu_muc)
-    logger.info("Bieu do: vao=%d, xuat=%d hinh", so_dong_vao, len(cac_hinh))
+    logger.info(
+        "Bieu do: vao=%d dong sach, dung=%d dong da loc, loai=0, xuat=%d hinh (%r)",
+        so_dong_vao,
+        len(bo_pt),
+        len(cac_hinh),
+        bo_ve,
+    )
     return {"hinh": [duong_dan_tuong_doi(hinh) for hinh in cac_hinh]}
 
 
@@ -383,17 +410,19 @@ def tao_bo_doc_tham_so() -> argparse.ArgumentParser:
     return bo_doc
 
 
-def cau_hinh_nhat_ky(duong_dan: Path, che_do_ghi: str = "w") -> None:
-    """Cau hinh logging ghi vao tep UTF-8 cho lan chay hien tai.
+def cau_hinh_nhat_ky(duong_dan: Path) -> None:
+    """Cau hinh logging ghi de vao tep UTF-8 cho lan chay hien tai.
 
     Tham so:
         duong_dan: duong dan tuyet doi toi ket_qua/nhat_ky.log.
-        che_do_ghi: 'w' khi chay tat-ca, 'a' khi chay tung giai doan le.
+
+    Tra ve:
+        None.
     """
     duong_dan.parent.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         filename=duong_dan,
-        filemode=che_do_ghi,
+        filemode="w",
         encoding="utf-8",
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -403,11 +432,11 @@ def cau_hinh_nhat_ky(duong_dan: Path, che_do_ghi: str = "w") -> None:
 
 def _dong_nhat_ky() -> None:
     """Dong sach cac handler cua root logger de tranh giu khoa tep tren Windows."""
-    root_logger = logging.getLogger()
-    for handler in list(root_logger.handlers):
-        handler.flush()
-        handler.close()
-        root_logger.removeHandler(handler)
+    logger_goc = logging.getLogger()
+    for bo_xu_ly in list(logger_goc.handlers):
+        bo_xu_ly.flush()
+        bo_xu_ly.close()
+        logger_goc.removeHandler(bo_xu_ly)
 
 
 def chay_cac_giai_doan(
@@ -469,8 +498,8 @@ def main(argv: list[str] | None = None) -> int:
 
         cau_hinh = doc_cau_hinh(duong_cau_hinh)
         duong_dan = cau_hinh["duong_dan"]
-        che_do = "w" if tham_so.giai_doan == "tat-ca" else "a"
-        cau_hinh_nhat_ky(GOC / duong_dan["nhat_ky_log"], che_do)
+        # Moi lan chay ghi de nhat ky: nhat_ky.log luon la nhat ky cua lan chay gan nhat
+        cau_hinh_nhat_ky(GOC / duong_dan["nhat_ky_log"])
         da_mo_nhat_ky = True
 
         du_an = cau_hinh["du_an"]

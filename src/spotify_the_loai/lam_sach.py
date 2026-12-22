@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class BoLamSachSpotify:
-    """Lam sach bang du lieu Spotify: chuan hoa ngay, ep kieu so, khu trung, chuan hoa the loai."""
+    """Lam sach bang Spotify da hop nhat va dem so muc da xu ly o moi buoc."""
 
     COT_ID = "id"
     COT_TEN = "name"
@@ -59,13 +59,23 @@ class BoLamSachSpotify:
         if self._pop_min > self._pop_max:
             raise LoiCauHinhError("gioi_han_popularity co min lon hon max.")
         self._ket_qua: pd.DataFrame | None = None
+        # Bo dem cua lan lam sach gan nhat, kem bang dau vao de tai su dung trong thong ke
+        self._lan_gan_nhat: tuple[pd.DataFrame, dict[str, int]] | None = None
 
     def __len__(self) -> int:
-        """Tra ve so ban ghi cua ket qua lam sach lan chay gan nhat (0 neu chua chay)."""
+        """Tra ve so ban ghi cua ket qua lam sach lan chay gan nhat.
+
+        Tra ve:
+            So dong cua bang sach gan nhat, 0 neu chua chay.
+        """
         return 0 if self._ket_qua is None else len(self._ket_qua)
 
     def __repr__(self) -> str:
-        """Tra ve bieu dien chuoi ngan gon cua doi tuong BoLamSachSpotify."""
+        """Tra ve bieu dien chuoi ngan gon cua doi tuong BoLamSachSpotify.
+
+        Tra ve:
+            Chuoi gom so nhom the loai, nhan mac dinh va so ban ghi.
+        """
         return (
             f"BoLamSachSpotify(so_nhom={len(self._nhom_the_loai)}, "
             f"nhan_mac_dinh='{self._nhan_mac_dinh}', so_ban_ghi={len(self)})"
@@ -177,25 +187,6 @@ class BoLamSachSpotify:
             raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {cot_id}")
         return df.drop_duplicates(subset=[cot_id], keep="first").copy()
 
-    @staticmethod
-    def chuan_hoa_nhan(
-        nhan: object, nhan_hop_le: list[str], nhan_mac_dinh: str
-    ) -> str:
-        """Chuan hoa mot nhan the loai ve nhan hop le trong cau hinh.
-
-        Tham so:
-            nhan: nhan the loai can chuan hoa.
-            nhan_hop_le: danh sach nhan hop le (khong phan biet hoa thuong).
-            nhan_mac_dinh: nhan dung khi nhan thieu hoac khong hop le.
-
-        Tra ve:
-            Nhan hop le viet dung nhu trong cau hinh, hoac nhan mac dinh.
-        """
-        if nhan is None or pd.isna(nhan):
-            return nhan_mac_dinh
-        tra_cuu = {ten.lower(): ten for ten in nhan_hop_le}
-        return tra_cuu.get(str(nhan).strip().lower(), nhan_mac_dinh)
-
     def _nhan_hop_le(self) -> list[str]:
         """Tra ve cac nhan hop le: ten cac nhom trong cau hinh va nhan mac dinh."""
         return [*self._nhom_the_loai, self._nhan_mac_dinh]
@@ -219,6 +210,86 @@ class BoLamSachSpotify:
             )
         return trung
 
+    def _kiem_tra_dau_vao(self, df: pd.DataFrame) -> None:
+        """Kiem tra bang khong rong, du cot loi va khong co cot loi toan NaN."""
+        if df is None or df.empty:
+            raise LoiDuLieuSpotify("Bang du lieu dang rong, khong the lam sach.")
+        thieu_cot = [cot for cot in self.COT_LOI if cot not in df.columns]
+        if thieu_cot:
+            raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {thieu_cot}")
+        for cot in self.COT_LOI:
+            if df[cot].isna().all():
+                raise LoiDuLieuSpotify(f"Cot bat buoc '{cot}' toan gia tri thieu.")
+
+    @staticmethod
+    def _ghi_buoc(ten_buoc: str, so_truoc: int, so_sau: int) -> int:
+        """Ghi nhat ky so dong vao/ra/bi loai cua mot buoc va tra ve so dong bi loai."""
+        logger.info(
+            "lam_sach - %s: vao=%d ra=%d loai=%d", ten_buoc, so_truoc, so_sau, so_truoc - so_sau
+        )
+        return so_truoc - so_sau
+
+    def _cac_buoc_lam_sach(self, df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
+        """Chay lan luot cac buoc lam sach, tra ve bang ket qua va so dong loai moi buoc."""
+        self._kiem_tra_dau_vao(df)
+        dem: dict[str, int] = {}
+
+        # Buoc 1: Ep kieu so cho popularity va duration_ms; trich nam tu release_date
+        ket_qua = self.ep_kieu_so(df, [self.COT_POPULARITY, self.COT_THOI_LUONG])
+        ket_qua[self.COT_NAM] = pd.to_numeric(
+            ket_qua[self.COT_NGAY].apply(self.trich_nam), errors="coerce"
+        )
+
+        # Buoc 2: Loai cac dong thieu cot loi hoac ngay khong doc duoc
+        so_truoc = len(ket_qua)
+        ket_qua = self.loai_dong_thieu(ket_qua, [*self.COT_LOI, self.COT_NAM])
+        dem["thieu_hoac_sai_kieu"] = self._ghi_buoc(
+            "loai dong thieu cot loi hoac ngay/so khong doc duoc", so_truoc, len(ket_qua)
+        )
+
+        # Buoc 3: Loai cac dong co thoi luong <= 0
+        so_truoc = len(ket_qua)
+        ket_qua = self.loai_thoi_luong_khong_duong(ket_qua, self.COT_THOI_LUONG)
+        dem["thoi_luong_khong_duong"] = self._ghi_buoc(
+            "loai thoi luong <= 0", so_truoc, len(ket_qua)
+        )
+
+        # Buoc 4: Loai cac dong co diem popularity nam ngoai mien hop le
+        so_truoc = len(ket_qua)
+        hop_le_pop = ket_qua[self.COT_POPULARITY].between(self._pop_min, self._pop_max)
+        ket_qua = ket_qua.loc[hop_le_pop].copy()
+        dem["popularity_ngoai_mien"] = self._ghi_buoc(
+            f"loai popularity ngoai [{self._pop_min:.0f}, {self._pop_max:.0f}]",
+            so_truoc,
+            len(ket_qua),
+        )
+
+        # Buoc 5: Loai ban ghi trung ma bai hat (id)
+        so_truoc = len(ket_qua)
+        ket_qua = self.loai_trung_id(ket_qua, self.COT_ID)
+        dem["trung_id"] = self._ghi_buoc("loai ban ghi trung ma id", so_truoc, len(ket_qua))
+
+        # Buoc 6: Chuan hoa vector hoa cot nhan the_loai_chinh theo cau hinh
+        if self.COT_THE_LOAI in ket_qua.columns and self._nhom_the_loai:
+            ket_qua[self.COT_THE_LOAI] = self._chuan_hoa_cot_the_loai(
+                ket_qua[self.COT_THE_LOAI]
+            )
+        ket_qua[self.COT_NAM] = ket_qua[self.COT_NAM].astype("int64")
+
+        # Buoc 7: Loai ban ghi trung noi dung (bo qua dong co khoa la NaN)
+        khoa_nd = [
+            c for c in self.cau_hinh.get("khoa_trung_noi_dung", []) if c in ket_qua.columns
+        ]
+        dem["trung_noi_dung"] = 0
+        if khoa_nd:
+            so_truoc = len(ket_qua)
+            trung_nd = self._mat_na_trung_noi_dung(ket_qua, khoa_nd)
+            ket_qua = ket_qua.loc[~trung_nd].copy()
+            dem["trung_noi_dung"] = self._ghi_buoc(
+                f"loai ban ghi trung noi dung ({', '.join(khoa_nd)})", so_truoc, len(ket_qua)
+            )
+        return ket_qua.reset_index(drop=True), dem
+
     def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
         """Lam sach bang du lieu: trich nam, ep kieu so, loai dong xau va ban ghi trung.
 
@@ -229,99 +300,17 @@ class BoLamSachSpotify:
             Bang DataFrame moi da lam sach, co them cot 'nam_phat_hanh'.
 
         Ngoai le:
-            LoiDuLieuSpotify: khi bang dau vao rong hoac cot loi toan gia tri thieu.
+            LoiDuLieuSpotify: khi bang dau vao rong, cot loi toan gia tri thieu
+                hoac khong con ban ghi nao sau khi lam sach.
             ThieuCotError: khi thieu cot bat buoc.
         """
-        if df is None or df.empty:
-            raise LoiDuLieuSpotify("Bang du lieu dang rong, khong the lam sach.")
-        thieu_cot = [cot for cot in self.COT_LOI if cot not in df.columns]
-        if thieu_cot:
-            raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {thieu_cot}")
-        for cot in self.COT_LOI:
-            if df[cot].isna().all():
-                raise LoiDuLieuSpotify(f"Cot bat buoc '{cot}' toan gia tri thieu.")
-
-        # Buoc 1: Ep kieu so cho popularity va duration_ms; trich nam tu release_date
-        ket_qua = self.ep_kieu_so(df, [self.COT_POPULARITY, self.COT_THOI_LUONG])
-        ket_qua[self.COT_NAM] = pd.to_numeric(
-            ket_qua[self.COT_NGAY].apply(self.trich_nam), errors="coerce"
-        )
-
-        # Buoc 2: Loai cac dong thieu cot loi hoac sai dinh dang ngay
-        so_truoc = len(ket_qua)
-        ket_qua = self.loai_dong_thieu(ket_qua, [*self.COT_LOI, self.COT_NAM])
-        logger.info(
-            "lam_sach - loai thieu cot loi hoac sai dinh dang ngay: vao=%d ra=%d loai=%d",
-            so_truoc,
-            len(ket_qua),
-            so_truoc - len(ket_qua),
-        )
-
-        # Buoc 3: Loai cac dong co thoi luong <= 0
-        so_truoc = len(ket_qua)
-        ket_qua = self.loai_thoi_luong_khong_duong(ket_qua, self.COT_THOI_LUONG)
-        logger.info(
-            "lam_sach - loai thoi luong <= 0: vao=%d ra=%d loai=%d",
-            so_truoc,
-            len(ket_qua),
-            so_truoc - len(ket_qua),
-        )
-
-        # Buoc 4: Loai cac dong co diem popularity nam ngoai mien hop le [0, 100]
-        so_truoc = len(ket_qua)
-        hop_le_pop = ket_qua[self.COT_POPULARITY].between(self._pop_min, self._pop_max)
-        ket_qua = ket_qua.loc[hop_le_pop].copy()
-        logger.info(
-            "lam_sach - loai popularity ngoai [%.0f, %.0f]: vao=%d ra=%d loai=%d",
-            self._pop_min,
-            self._pop_max,
-            so_truoc,
-            len(ket_qua),
-            so_truoc - len(ket_qua),
-        )
-
-        # Buoc 5: Loai ban ghi trung ma bai hat (id)
-        so_truoc = len(ket_qua)
-        ket_qua = self.loai_trung_id(ket_qua, self.COT_ID)
-        logger.info(
-            "lam_sach - loai ban ghi trung ma id: vao=%d ra=%d loai=%d",
-            so_truoc,
-            len(ket_qua),
-            so_truoc - len(ket_qua),
-        )
-
-        # Buoc 6: Chuan hoa vector hoa cot nhan the_loai_chinh theo cau hinh
-        if self.COT_THE_LOAI in ket_qua.columns and self._nhom_the_loai:
-            ket_qua[self.COT_THE_LOAI] = self._chuan_hoa_cot_the_loai(
-                ket_qua[self.COT_THE_LOAI]
-            )
-
-        ket_qua[self.COT_NAM] = ket_qua[self.COT_NAM].astype("int64")
-
-        # Buoc 7: Loai ban ghi trung noi dung (tranh gop nham cac dong co khoa la NaN)
-        khoa_nd = [
-            c
-            for c in self.cau_hinh.get("khoa_trung_noi_dung", [])
-            if c in ket_qua.columns
-        ]
-        if khoa_nd:
-            so_truoc = len(ket_qua)
-            trung_nd = self._mat_na_trung_noi_dung(ket_qua, khoa_nd)
-            ket_qua = ket_qua.loc[~trung_nd].copy()
-            logger.info(
-                "lam_sach - loai ban ghi trung noi dung (%s): vao=%d ra=%d loai=%d",
-                ", ".join(khoa_nd),
-                so_truoc,
-                len(ket_qua),
-                so_truoc - len(ket_qua),
-            )
-
+        ket_qua, dem = self._cac_buoc_lam_sach(df)
         if ket_qua.empty:
             raise LoiDuLieuSpotify(
                 "Khong con ban ghi hop le nao sau khi lam sach du lieu."
             )
-
-        self._ket_qua = ket_qua.reset_index(drop=True)
+        self._ket_qua = ket_qua
+        self._lan_gan_nhat = (df, dem)
         return self._ket_qua.copy()
 
     def _dem_thieu(self, df: pd.DataFrame) -> int:
@@ -351,28 +340,30 @@ class BoLamSachSpotify:
             tong += int((ngay_hong | ngay_rut_gon).sum())
         return tong
 
-    def _dem_trung(self, df: pd.DataFrame) -> int:
-        """Dem so dong trung ma bai hat (khong tinh dong xuat hien dau tien)."""
-        if self.COT_ID not in df.columns:
-            return 0
-        return int(df[self.COT_ID].duplicated().sum())
-
     def thong_ke_lam_sach(
         self, truoc: pd.DataFrame, sau: pd.DataFrame
     ) -> dict[str, int]:
-        """Thong ke ket qua lam sach, tra ve dung 4 khoa so nguyen.
+        """Thong ke so muc da xu ly khi lam sach, tra ve dung 4 khoa so nguyen.
+
+        Cach dem: 'gia_tri_thieu' = so o thieu o cot loi, name va genres (thieu hoac
+        '[]'); 'ban_ghi_trung' = so dong bi loai vi trung id va trung noi dung, dem
+        theo dung thu tu cac buoc cua lam_sach; 'kieu_sai' = so o popularity,
+        duration_ms khong doc duoc thanh so va so o release_date khong o dang day du
+        YYYY-MM-DD (phai doi ve nam); 'danh_muc_chuan_hoa' = so dong co nhan the
+        loai bi doi hoac co danh sach genres tho duoc gom ve nhom.
 
         Tham so:
             truoc: bang truoc khi lam sach.
-            sau: bang sau khi lam sach.
+            sau: bang sau khi lam sach, phai la ket qua cua lam_sach(truoc).
 
         Tra ve:
             Tu dien gom 4 so nguyen: 'gia_tri_thieu', 'ban_ghi_trung',
             'kieu_sai', 'danh_muc_chuan_hoa'.
 
         Ngoai le:
-            LoiDuLieuSpotify: khi truoc hoac sau khong phai DataFrame hop le.
-            ThieuCotError: khi bang truoc thieu cot ma dinh danh 'id'.
+            LoiDuLieuSpotify: khi tham so khong phai DataFrame, khi sau nhieu dong hon
+                truoc hoac sau khong khop ket qua lam sach cua truoc.
+            ThieuCotError: khi bang truoc thieu cot bat buoc.
         """
         if not isinstance(truoc, pd.DataFrame) or not isinstance(sau, pd.DataFrame):
             raise LoiDuLieuSpotify("Tham so truoc va sau phai la pandas DataFrame.")
@@ -383,21 +374,17 @@ class BoLamSachSpotify:
                 "So dong sau lam sach khong duoc lon hon so dong truoc lam sach."
             )
 
-        # Dem trung theo id va trung theo noi dung (nhat quan voi logic cua lam_sach)
-        trung_id = self._dem_trung(truoc)
-        khoa_nd = [
-            c
-            for c in self.cau_hinh.get("khoa_trung_noi_dung", [])
-            if c in truoc.columns
-        ]
-        if khoa_nd:
-            tam = self.ep_kieu_so(
-                truoc.drop_duplicates(subset=[self.COT_ID]),
-                [self.COT_POPULARITY, self.COT_THOI_LUONG],
-            )
-            trung_nd = int(self._mat_na_trung_noi_dung(tam, khoa_nd).sum())
+        if self._lan_gan_nhat is not None and self._lan_gan_nhat[0] is truoc:
+            # truoc chinh la bang vua lam sach: dung lai bo dem, khong chay lai cac buoc
+            so_dong_sach, dem = len(self), self._lan_gan_nhat[1]
         else:
-            trung_nd = 0
+            ket_qua, dem = self._cac_buoc_lam_sach(truoc)
+            so_dong_sach = len(ket_qua)
+        if so_dong_sach != len(sau):
+            raise LoiDuLieuSpotify(
+                f"Bang 'sau' co {len(sau)} dong, khong khop ket qua lam sach "
+                f"cua bang 'truoc' ({so_dong_sach} dong)."
+            )
 
         # Dem so dong duoc chuan hoa danh muc the loai
         doi_nhan = pd.Series(False, index=truoc.index)
@@ -425,7 +412,7 @@ class BoLamSachSpotify:
 
         return {
             "gia_tri_thieu": thieu,
-            "ban_ghi_trung": trung_id + trung_nd,
+            "ban_ghi_trung": dem["trung_id"] + dem["trung_noi_dung"],
             "kieu_sai": self._dem_kieu_sai(truoc),
             "danh_muc_chuan_hoa": chuan_hoa,
         }

@@ -76,7 +76,12 @@ def test_ve_bieu_do_tao_tep_png(
     df_mau = _du_lieu_sach_mau()
     ket_qua = ve_bieu_do(df_mau, tmp_path / "hinh")
 
-    assert len(ket_qua) == 3
+    assert [tep.name for tep in ket_qua] == [
+        "h1_pho_bien_theo_the_loai.png",
+        "h2_thoi_luong_hai_giai_doan.png",
+        "h3_phan_phoi_hai_moc.png",
+        "h4_thoi_luong_theo_thap_ky.png",
+    ]
     for tep in ket_qua:
         assert tep.exists()
         assert tep.suffix == ".png"
@@ -124,10 +129,10 @@ def test_ve_bieu_do_khong_sua_dau_vao(tmp_path: Path) -> None:
     pd.testing.assert_frame_equal(df_mau, df_ban_dau)
 
 
-def test_ve_bieu_do_bo_qua_nhom_thieu_mot_moc(
+def test_ve_bieu_do_nhom_cao_nhat_thieu_mot_moc(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Nhom cao nhat chi co o mot moc: bieu_do bo qua nhom thieu moc va van xuat du 3 hinh."""
+    """Nhom cao nhat chi co o mot moc: bo qua nhom do va van xuat du 4 hinh."""
     _ghi_cau_hinh_tam(tmp_path, monkeypatch)
     df_thieu_moc = pd.DataFrame(
         {
@@ -138,5 +143,32 @@ def test_ve_bieu_do_bo_qua_nhom_thieu_mot_moc(
         }
     )
     ket_qua = ve_bieu_do(df_thieu_moc, tmp_path / "hinh")
-    assert len(ket_qua) == 3
+    assert len(ket_qua) == 4
     assert all(tep.exists() and tep.stat().st_size > 0 for tep in ket_qua)
+
+
+def test_ve_bieu_do_khong_nhom_nao_du_hai_moc(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ca bien: khong nhom nao co du lieu o ca hai moc van ve du 4 hinh, khong phat loi."""
+    _ghi_cau_hinh_tam(tmp_path, monkeypatch)
+    df_lech_moc = pd.DataFrame(
+        {
+            "nam_phat_hanh": [1975, 2015],
+            "the_loai_chinh": ["Pop", "Rock"],
+            "popularity": [60, 75],
+            "duration_ms": [210000, 190000],
+        }
+    )
+    ket_qua = ve_bieu_do(df_lech_moc, tmp_path / "hinh")
+    assert len(ket_qua) == 4
+    assert all(tep.exists() for tep in ket_qua)
+
+
+def test_ve_bieu_do_ten_tep_lay_tu_cau_hinh(tmp_path: Path) -> None:
+    """Ten tep hinh lay tu cau hinh bieu_do.ten_tep, khong viet co dinh."""
+    cau_hinh = _cau_hinh_mau()
+    cau_hinh["bieu_do"]["ten_tep"] = {"pho_bien_theo_the_loai": "hinh_mot.png"}
+    bo_pt = BoPhanTichTheLoai(_du_lieu_sach_mau(), cau_hinh)
+    ket_qua = BoVeBieuDoSpotify.tu_cau_hinh(bo_pt, cau_hinh).ve_tat_ca(tmp_path)
+    assert ket_qua[0].name == "hinh_mot.png"

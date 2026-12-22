@@ -130,9 +130,14 @@ def test_tra_loi_cau_hoi_bat_bien(
     _ghi_cau_hinh_tam(tmp_path, monkeypatch)
     tom_tat = tra_loi_cau_hoi(_du_lieu_mau())
 
+    # rock: diem 60, 74, 70 -> trung vi 70; pop: 50, 82, 54 -> trung vi 54
     assert tom_tat["nhom_pho_bien_nhat"] == "rock"
     assert tom_tat["nhom_it_pho_bien_nhat"] == "pop"
     assert np.isclose(tom_tat["chenh_lech_do_pho_bien"], 16.0)
+    # rock: 1970 -> 4.5 phut, 2020 -> trung vi (210000, 195000) = 3.375 phut -> -25%
+    assert tom_tat["thoi_luong_moc_dau_nhom_cao_nhat_phut"] == 4.5
+    assert tom_tat["thoi_luong_moc_cuoi_nhom_cao_nhat_phut"] == 3.375
+    assert tom_tat["phan_tram_thay_doi_nhom_cao_nhat"] == -25.0
 
 
 def test_tra_loi_cau_hoi_khong_sua_df_goc(
@@ -146,7 +151,7 @@ def test_tra_loi_cau_hoi_khong_sua_df_goc(
     pd.testing.assert_frame_equal(df_goc, ban_sao)
 
 
-def test_tinh_bien_dong_hai_moc() -> None:
+def test_tinh_bien_dong_hai_moc_ca_thuong() -> None:
     """Kiem tra gia tri tinh tay bang bien dong thoi luong giua hai moc thoi gian."""
     bo_phan_tich = BoPhanTichTheLoai(_du_lieu_mau(), _cau_hinh_mau())
     bang_bien_dong = bo_phan_tich.tinh_bien_dong_hai_moc().set_index(
@@ -169,7 +174,7 @@ def test_phan_phoi_hai_moc_co_cot_the_loai() -> None:
     assert len(bang) == 6
 
 
-def test_bang_thap_ky_gom_nhom_dung() -> None:
+def test_bang_thap_ky_gom_nhom_dung_thu_tu() -> None:
     """Kiem tra gom nhom theo thap ky va thu tu sap xep [the_loai_chinh, thap_ky]."""
     bo_phan_tich = BoPhanTichTheLoai(_du_lieu_mau(), _cau_hinh_mau())
     bang_tk = bo_phan_tich.bang_thap_ky
@@ -179,13 +184,16 @@ def test_bang_thap_ky_gom_nhom_dung() -> None:
     assert list(bang_tk["so_bai_hat"]) == [2, 1, 1, 2]
 
 
-def test_bo_loc_du_lieu_khoang_nam_sai() -> None:
-    """Kiem tra nem LoiCauHinhError khi nam_bat_dau > nam_ket_thuc."""
+def test_tu_cau_hinh_khoang_nam_sai_bao_loi() -> None:
+    """Kiem tra nem LoiCauHinhError khi nam_bat_dau > nam_ket_thuc trong cau hinh."""
+    cau_hinh = _cau_hinh_mau()
+    cau_hinh["loc_thoi_gian"]["nam_bat_dau"] = 2020
+    cau_hinh["loc_thoi_gian"]["nam_ket_thuc"] = 1970
     with pytest.raises(LoiCauHinhError):
-        BoLocDuLieu(nam_bat_dau=2020, nam_ket_thuc=1970, loai_tru=[])
+        BoLocDuLieu.tu_cau_hinh(cau_hinh)
 
 
-def test_phan_tich_do_pho_bien_so_bai_nho_hon_mot() -> None:
+def test_tong_hop_theo_so_bai_toi_thieu_nho_hon_mot() -> None:
     """Kiem tra nem LoiCauHinhError khi so_bai_toi_thieu < 1."""
     df_loc = BoLocDuLieu(1970, 2020, ["Khac"]).ap_dung(_du_lieu_mau())
     with pytest.raises(LoiCauHinhError):
@@ -204,7 +212,12 @@ def test_tinh_bien_dong_hai_moc_khong_giao_nhau() -> None:
     )
     bo = BoPhanTichTheLoai(df_lech_moc, _cau_hinh_mau())
     with pytest.raises(LoiDuLieuSpotify):
-        _ = bo.bang_bien_dong
+        bo.tinh_bien_dong_hai_moc()
+    # Thuoc tinh bang_bien_dong khong phat loi ma tra ve bang rong du cot
+    assert bo.bang_bien_dong.empty
+    assert "phan_tram_thay_doi" in bo.bang_bien_dong.columns
+    tom_tat = bo.phan_tich_tong_hop()
+    assert tom_tat["phan_tram_thay_doi_nhom_cao_nhat"] == "khong_du_du_lieu_o_ca_hai_moc"
 
 
 def test_tra_loi_cau_hoi_bang_rong(
@@ -222,8 +235,8 @@ def test_tra_loi_cau_hoi_dong_hang(
     """Hai nhom cung diem phai duoc liet ke du."""
     _ghi_cau_hinh_tam(tmp_path, monkeypatch)
     tom_tat = tra_loi_cau_hoi(_du_lieu_mau().assign(popularity=50))
-    assert tom_tat["nhom_pho_bien_nhat"] == "pop, rock"
-    assert np.isclose(tom_tat["phan_tram_thay_doi (rock)"], -25.0)
+    assert tom_tat["nhom_pho_bien_nhat"] == "pop; rock"
+    assert tom_tat["phan_tram_thay_doi_nhom_cao_nhat"] == "pop: -21.74; rock: -25.0"
 
 
 def test_tra_loi_cau_hoi_nhom_thieu_du_lieu_mot_moc(
@@ -241,7 +254,8 @@ def test_tra_loi_cau_hoi_nhom_thieu_du_lieu_mot_moc(
     )
     tom_tat = tra_loi_cau_hoi(df)
     assert tom_tat["nhom_pho_bien_nhat"] == "rock"
-    assert tom_tat["phan_tram_thay_doi (rock)"] == "khong_du_du_lieu_o_ca_hai_moc"
+    assert tom_tat["phan_tram_thay_doi_nhom_cao_nhat"] == "khong_du_du_lieu_o_ca_hai_moc"
+    assert tom_tat["phan_tram_thay_doi_nhom_thap_nhat"] == -21.74
 
 
 def test_tra_loi_cau_hoi_thieu_cot_bat_buoc(
