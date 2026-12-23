@@ -175,7 +175,7 @@ class BoVeBieuDoSpotify:
         nam_bd, nam_kt = self._bo.khoang_nam
         diem_min, diem_max = self._thang_diem
         # Giu truc bat dau tu gia tri nho nhat cua thang diem (0) va het thang diem
-        ax.set_xlim(left=diem_min, right=diem_max + 12)
+        ax.set_xlim(left=diem_min, right=diem_max)
         ax.set_xlabel(
             f"Điểm phổ biến trung vị (thang điểm {diem_min:.0f}–{diem_max:.0f})",
             fontsize=9.5,
