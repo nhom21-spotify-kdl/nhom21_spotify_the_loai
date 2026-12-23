@@ -35,7 +35,7 @@ CAU_HINH_MAU = {
 TIEU_DE_TRACKS = "id,name,popularity,duration_ms,id_artists,release_date\n"
 
 
-# NapTracksCsv.doc_du_lieu
+# ---------- NapTracksCsv.doc_du_lieu ----------
 
 
 def test_doc_du_lieu_tracks_binh_thuong(tmp_path: Path) -> None:
@@ -101,7 +101,7 @@ def test_doc_du_lieu_tracks_ngay_phat_hanh_dang_chuoi(tmp_path: Path) -> None:
     assert bang["release_date"].tolist() == ["1975", "1980-05-01"]
 
 
-# NapArtistsCsv.doc_du_lieu
+# ---------- NapArtistsCsv.doc_du_lieu ----------
 
 
 def test_doc_du_lieu_artists_binh_thuong(tmp_path: Path) -> None:
@@ -176,7 +176,7 @@ def test_doc_du_lieu_lop_truu_tuong_khong_tao_truc_tiep() -> None:
         BoNapNguon("tracks.csv", ["id"])
 
 
-# BoNapDuLieu.nap
+# ---------- BoNapDuLieu.nap ----------
 
 
 def test_nap_chon_lop_tracks_theo_ten_tep(tmp_path: Path) -> None:
@@ -214,7 +214,7 @@ def test_nap_cau_hinh_thieu_khoa() -> None:
         BoNapDuLieu({"cot_bat_buoc": {}})
 
 
-# nap_du_lieu (ham cong khai)
+# ---------- nap_du_lieu (ham cong khai) ----------
 
 
 def test_nap_du_lieu_binh_thuong(tmp_path: Path) -> None:
@@ -321,7 +321,7 @@ def test_nap_du_lieu_cot_toan_gia_tri_thieu(tmp_path: Path) -> None:
         nap_du_lieu(duong_dan)
 
 
-# doc_cau_hinh
+# ---------- doc_cau_hinh ----------
 
 
 def test_doc_cau_hinh_binh_thuong() -> None:
