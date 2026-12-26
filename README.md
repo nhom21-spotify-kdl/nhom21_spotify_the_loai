@@ -4,10 +4,10 @@
 
 | STT | Họ và tên | MSSV | Phần phụ trách |
 | :--- | :--- | :--- | :--- |
-| 1 | Tô Nguyễn Thảo Ngọc | 25280029 | Mô-đun làm sạch (`lam_sach.py`, `test_lam_sach.py`), `SLIDE.pdf`. |
+| 1 | Tô Nguyễn Thảo Ngọc | 25280029 | Mô-đun làm sạch (`lam_sach.py`, `test_lam_sach.py`), `BAO_CAO.pdf`. |
 | 2 | Nguyễn Thị Yến Vy | 25280080 | Mô-đun phân tích (`phan_tich.py`, `test_phan_tich.py`), điểm vào CLI (`chay.py`, `test_chay.py`), `tu_dien_du_lieu.md`, đối chiếu `tom_tat.json`. |
-| 3 | Vũ Thị Quỳnh Như | 25280089 | Hợp nhất và trực quan hóa (`hop_nhat.py`, `test_hop_nhat.py`, `bieu_do.py`, `test_bieu_do.py`), notebook khảo sát, `README.md`, `SLIDE.pdf`. |
-| 4 | Lương Huỳnh Kỳ Anh | 25280092 | Lớp cơ sở và ngoại lệ (`lop_co_so.py`), cấu hình (`cau_hinh.py`, `cau_hinh.yaml`), nạp dữ liệu (`nap.py`, `test_nap.py`), `__init__.py`, `BAO_CAO.pdf`. |
+| 3 | Vũ Thị Quỳnh Như | 25280089 | Hợp nhất và trực quan hóa (`hop_nhat.py`, `test_hop_nhat.py`, `bieu_do.py`, `test_bieu_do.py`), notebook khảo sát, `README.md`, `BAO_CAO.pdf`. |
+| 4 | Lương Huỳnh Kỳ Anh | 25280092 | Lớp cơ sở và ngoại lệ (`lop_co_so.py`), cấu hình (`cau_hinh.py`, `cau_hinh.yaml`), nạp dữ liệu (`nap.py`, `test_nap.py`), `__init__.py`, `SLIDE.pdf`. |
 
 ## Cau hoi phan tich
 
