@@ -170,7 +170,7 @@ def test_doc_du_lieu_artists_loai_dong_thieu_id_va_ghi_nhan(tmp_path: Path) -> N
     assert "id" in bo_nap.ly_do_loai
 
 
-def test_bo_nap_nguon_khoi_tao_truc_tiep_bao_loi() -> None:
+def test_doc_du_lieu_lop_truu_tuong_khong_tao_truc_tiep() -> None:
     """Lop truu tuong BoNapNguon khong tao duoc doi tuong truc tiep."""
     with pytest.raises(TypeError):
         BoNapNguon("tracks.csv", ["id"])
