@@ -181,6 +181,33 @@ nhom21_spotify_the_loai/
 
 Dữ liệu chảy một chiều: `data/raw/` → `data/interim/` → `data/processed/` → `ket_qua/`. Xóa `interim`, `processed` và `ket_qua` rồi chạy lại một lệnh sẽ tạo lại đầy đủ.
 
+## Danh sach lop
+
+| Tên lớp | Tệp chứa | Trách nhiệm |
+| :--- | :--- | :--- |
+| `LoiDuLieuSpotify` | `src/spotify_the_loai/lop_co_so.py` | Ngoại lệ gốc của dự án, mọi lỗi nghiệp vụ đều kế thừa từ lớp này. |
+| `ThieuCotError` | `src/spotify_the_loai/lop_co_so.py` | Báo bảng dữ liệu thiếu một hoặc nhiều cột bắt buộc. |
+| `LoiCauHinhError` | `src/spotify_the_loai/lop_co_so.py` | Báo tệp cấu hình thiếu khóa hoặc có giá trị không hợp lệ. |
+| `BoNapNguon` | `src/spotify_the_loai/lop_co_so.py` | Lớp trừu tượng (`abc.ABC`) kiểm tra tệp, đọc CSV, kiểm tra lược đồ cột và đếm số dòng đọc/bị loại; mỗi nguồn dữ liệu cài đè `doc_du_lieu`. |
+| `NapTracksCsv` | `src/spotify_the_loai/nap.py` | Lớp con của `BoNapNguon` đọc `tracks.csv`, giữ `id`, `id_artists`, `release_date` ở dạng chuỗi. |
+| `NapArtistsCsv` | `src/spotify_the_loai/nap.py` | Lớp con của `BoNapNguon` đọc `artists.csv`, bỏ dòng thiếu mã nghệ sĩ và điền `[]` cho thể loại rỗng. |
+| `BoNapDuLieu` | `src/spotify_the_loai/nap.py` | Chọn lớp nạp phù hợp cho một đường dẫn và hợp nhất hai nguồn khi có đủ tệp. |
+| `BoHopNhatSpotify` | `src/spotify_the_loai/hop_nhat.py` | Lấy nghệ sĩ đầu tiên của mỗi bài, ghép trái với `artists`, gán nhóm thể loại theo đa số và đếm số bài không khớp khóa. |
+| `BoLamSachSpotify` | `src/spotify_the_loai/lam_sach.py` | Trích năm phát hành, ép kiểu số, loại dòng thiếu hoặc trùng, chuẩn hóa nhãn thể loại và thống kê số mục đã xử lý. |
+| `PhanTichCoSo` | `src/spotify_the_loai/phan_tich.py` | Lớp trừu tượng (`abc.ABC`) quy định giao diện `thuc_hien` chung cho các phép phân tích trên bảng đã lọc. |
+| `BoLocDuLieu` | `src/spotify_the_loai/phan_tich.py` | Lọc bản ghi theo khoảng năm và nhóm thể loại, đồng thời quy đổi thời lượng sang phút. |
+| `PhanTichDoPhoBien` | `src/spotify_the_loai/phan_tich.py` | Lớp con của `PhanTichCoSo` tính số bài, trung vị độ phổ biến và trung vị thời lượng theo nhóm thể loại. |
+| `PhanTichBienDongThoiLuong` | `src/spotify_the_loai/phan_tich.py` | Lớp con của `PhanTichCoSo` so sánh thời lượng trung vị của từng thể loại giữa hai mốc thời gian. |
+| `PhanTichThapKy` | `src/spotify_the_loai/phan_tich.py` | Lớp con của `PhanTichCoSo` tính độ phổ biến và thời lượng trung vị theo từng thập kỷ. |
+| `BoPhanTichTheLoai` | `src/spotify_the_loai/phan_tich.py` | Điều phối bộ lọc cùng các phép phân tích và trả về các bảng thống kê và từ điển kết quả. |
+| `BoVeBieuDoSpotify` | `src/spotify_the_loai/bieu_do.py` | Nhận kết quả của `BoPhanTichTheLoai` và vẽ bốn biểu đồ PNG vào thư mục đích. |
+
+Quan hệ giữa các lớp:
+
+- **Kế thừa:** `BoNapNguon` có hai lớp con (`NapTracksCsv`, `NapArtistsCsv`); `PhanTichCoSo` có ba lớp con (`PhanTichDoPhoBien`, `PhanTichBienDongThoiLuong`, `PhanTichThapKy`). Mỗi lớp con cài đè một phương thức trừu tượng với cùng giao diện nhưng xử lý khác nhau.
+- **Chứa:** `BoVeBieuDoSpotify` nhận một đối tượng `BoPhanTichTheLoai` qua `__init__` và dùng các bảng của nó; `BoPhanTichTheLoai` nhận (hoặc tự tạo) một `BoLocDuLieu` qua `__init__` và dùng các lớp phân tích thành phần; `BoNapDuLieu` dùng các lớp nạp và `BoHopNhatSpotify`.
+- **Sáu hàm công khai** (`nap_du_lieu`, `lam_sach`, `thong_ke_lam_sach`, `tong_hop`, `tra_loi_cau_hoi`, `ve_bieu_do`) chỉ tạo đối tượng của lớp tương ứng rồi gọi phương thức.
+
 ## Quyet dinh lam sach du lieu
 
 | Khuyết tật gặp phải | Cách xử lý | Lý do chọn cách đó |
@@ -219,6 +246,6 @@ Nhận xét: cả hai nhóm đều ngắn lại; Electronic/Dance rút ngắn m�
 ## Moi truong
 
 - **Yêu cầu:** Python 3.12 trở lên (NumPy 2.5 không hỗ trợ Python 3.11).
-- **Đã chạy thử:** Python 3.14.7 trên Windows 10 / Windows 11 (64-bit, PowerShell) và Python 3.13 trên Ubuntu Linux.
-- **Thư viện:** `requirements.txt` sinh bằng `pip freeze` trong môi trường ảo của dự án, ghim chính xác mọi gói (kể cả gói phụ thuộc); các thư viện dùng trực tiếp là `pandas==3.1.1`, `numpy==2.5.5`, `matplotlib==3.11.2`, `PyYAML==6.0.4`, `pytest==9.2.0`.
+- **Đã chạy thử:** Python 3.12.10 (môi trường `.venv` chạy notebook và kiểm thử) và Python 3.14.7 trên Windows 10 / Windows 11 (64-bit, PowerShell), cùng Python 3.13 trên Ubuntu Linux.
+- **Thư viện:** `requirements.txt` sinh bằng `pip freeze` trong môi trường ảo của dự án, ghim chính xác mọi gói (kể cả gói phụ thuộc); các thư viện dùng trực tiếp là `pandas==3.1.1`, `numpy==2.5.5`, `matplotlib==3.11.2`, `PyYAML==6.0.4`, `pytest==9.2.0` và `ipykernel==7.4.0` (phục vụ chạy notebook).
 - **Tài nguyên:** chạy toàn bộ không cần mạng, hoàn thành trong dưới 5 phút, cần khoảng 2 GB RAM trống.
