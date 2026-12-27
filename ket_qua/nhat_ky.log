@@ -1,0 +1,22 @@
+2026-12-27 09:22:53,400 INFO chay: Bat dau giai doan nap
+2026-12-27 09:22:55,716 INFO chay: Nap tracks: vao=586672, ra=586672, loai=0 (so cot=20)
+2026-12-27 09:22:58,676 INFO chay: Nap artists: vao=1162095, ra=1162095, loai=0 (so cot=5)
+2026-12-27 09:22:58,676 INFO chay: Xong giai doan nap sau 5.28 giay
+2026-12-27 09:22:58,677 INFO chay: Bat dau giai doan lam-sach
+2026-12-27 09:23:12,281 INFO spotify_the_loai.hop_nhat: Hop nhat tracks-artists: tong=586672, khop=574812, khong_khop=11860
+2026-12-27 09:23:12,366 INFO chay: Hop nhat: vao_tracks=586672, vao_artists=1162095, ra=586672, thong_ke={'tong_bai_hat': 586672, 'khop_nghe_si': 574812, 'khong_khop_nghe_si': 11860}
+2026-12-27 09:23:27,330 INFO spotify_the_loai.lam_sach: lam_sach - loai dong thieu cot loi hoac ngay/so khong doc duoc: vao=586672 ra=586672 loai=0
+2026-12-27 09:23:27,530 INFO spotify_the_loai.lam_sach: lam_sach - loai thoi luong <= 0: vao=586672 ra=586672 loai=0
+2026-12-27 09:23:27,697 INFO spotify_the_loai.lam_sach: lam_sach - loai popularity ngoai [0, 100]: vao=586672 ra=586672 loai=0
+2026-12-27 09:23:28,090 INFO spotify_the_loai.lam_sach: lam_sach - loai ban ghi trung ma id: vao=586672 ra=586672 loai=0
+2026-12-27 09:23:30,849 INFO spotify_the_loai.lam_sach: lam_sach - loai ban ghi trung noi dung (name, artists, duration_ms): vao=586672 ra=559421 loai=27251
+2026-12-27 09:23:57,288 INFO chay: Lam sach: vao=586672, ra=559421, loai=27251, chi_tiet={'gia_tri_thieu': 61099, 'ban_ghi_trung': 27251, 'kieu_sai': 138591, 'danh_muc_chuan_hoa': 525644}
+2026-12-27 09:23:57,461 INFO chay: Xong giai doan lam-sach sau 58.78 giay
+2026-12-27 09:23:57,462 INFO chay: Bat dau giai doan phan-tich
+2026-12-27 09:23:57,876 INFO spotify_the_loai.phan_tich: Loc du lieu: vao=559421, ra=309660, loai=249761 (ngoai giai doan 1970-2020: 119166; the loai loai tru: 130595; thieu the loai: 0)
+2026-12-27 09:23:58,253 INFO chay: Phan tich: vao=559421, ra=309660, loai=249761 (ly do: ngoai khoang nam hoac nhom bi loai tru)
+2026-12-27 09:23:58,260 INFO spotify_the_loai.phan_tich: Ket qua phan tich tong hop tren BoPhanTichTheLoai(nam=(1970, 2020), so_dong=309660)
+2026-12-27 09:23:58,261 INFO chay: Xong giai doan phan-tich sau 0.80 giay
+2026-12-27 09:23:58,261 INFO chay: Bat dau giai doan bieu-do
+2026-12-27 09:24:01,306 INFO chay: Bieu do: vao=559421 dong sach, dung=309660 dong da loc, loai=0, xuat=4 hinh (BoVeBieuDoSpotify(dpi=150, so_hinh=4))
+2026-12-27 09:24:01,306 INFO chay: Xong giai doan bieu-do sau 3.05 giay

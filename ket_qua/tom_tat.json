@@ -1,0 +1,57 @@
+{
+  "nhom": "21",
+  "thanh_vien": [
+    "25280029",
+    "25280080",
+    "25280089",
+    "25280092"
+  ],
+  "cau_hoi": "Trong giai doan 1970-2020, nhom the loai am nhac nao dat diem pho bien trung vi cao nhat, chenh lech bao nhieu diem so voi nhom thap nhat, va thoi luong trung vi (phut) cua hai nhom nay thay doi bao nhieu phan tram giua thap nien 1970 (1970-1979) voi giai doan 2010-2020?",
+  "nguon_du_lieu": [
+    {
+      "ten": "Spotify tracks 1921-2020 (bai hat)",
+      "loai": "csv",
+      "duong_dan": "data/raw/tracks.csv"
+    },
+    {
+      "ten": "Spotify artists (nghe si va the loai)",
+      "loai": "csv",
+      "duong_dan": "data/raw/artists.csv"
+    }
+  ],
+  "so_dong_tho": 586672,
+  "so_dong_sach": 559421,
+  "thong_ke_lam_sach": {
+    "gia_tri_thieu": 61099,
+    "ban_ghi_trung": 27251,
+    "kieu_sai": 138591,
+    "danh_muc_chuan_hoa": 525644
+  },
+  "ket_qua": {
+    "nhom_pho_bien_nhat": "Hip-Hop/Rap",
+    "diem_trung_vi_cao_nhat": 48.0,
+    "nhom_it_pho_bien_nhat": "Electronic/Dance",
+    "diem_trung_vi_thap_nhat": 27.0,
+    "chenh_lech_do_pho_bien": 21.0,
+    "thoi_luong_moc_dau_nhom_cao_nhat_phut": 3.882,
+    "thoi_luong_moc_cuoi_nhom_cao_nhat_phut": 3.467,
+    "phan_tram_thay_doi_nhom_cao_nhat": -10.7,
+    "thoi_luong_moc_dau_nhom_thap_nhat_phut": 4.672,
+    "thoi_luong_moc_cuoi_nhom_thap_nhat_phut": 3.398,
+    "phan_tram_thay_doi_nhom_thap_nhat": -27.26
+  },
+  "hinh": [
+    "ket_qua/hinh/h1_pho_bien_theo_the_loai.png",
+    "ket_qua/hinh/h2_thoi_luong_hai_giai_doan.png",
+    "ket_qua/hinh/h3_phan_phoi_hai_moc.png",
+    "ket_qua/hinh/h4_thoi_luong_theo_thap_ky.png"
+  ],
+  "bang": [
+    "ket_qua/bang/b1_pho_bien_theo_the_loai.csv",
+    "ket_qua/bang/b2_bien_dong_thoi_luong.csv",
+    "ket_qua/bang/b3_thoi_luong_theo_thap_ky.csv"
+  ],
+  "seed": 42,
+  "phien_ban_python": "3.14.7",
+  "thoi_gian_chay_giay": 68.3
+}
