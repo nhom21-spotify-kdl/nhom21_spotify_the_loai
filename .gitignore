@@ -5,8 +5,8 @@ __pycache__/
 .pytest_cache/
 
 # Du lieu va ket qua sinh ra tu ma (nop rieng trong goi zip)
-data/
-ket_qua/
+data/interim/
+data/processed/
 
 # Tep tam cua trinh soan thao va he dieu hanh
 .vscode/
