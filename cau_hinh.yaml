@@ -47,6 +47,8 @@ nhom_the_loai:
 
 ngoai_le_the_loai: ["therapy", "vibraphone", "grand rapids", "rapa nui"]
 
+cot_loi_lam_sach: ["id", "release_date", "popularity", "duration_ms"]
+
 khoa_trung_noi_dung: ["name", "artists", "duration_ms"]
 
 gioi_han_popularity: [0, 100]

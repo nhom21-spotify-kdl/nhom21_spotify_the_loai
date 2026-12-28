@@ -56,6 +56,7 @@ class BoLamSachSpotify:
             )
         self._pop_min = float(gioi_han[0])
         self._pop_max = float(gioi_han[1])
+        self._cot_loi: list[str] = list(cau_hinh.get("cot_loi_lam_sach", self.COT_LOI))
         if self._pop_min > self._pop_max:
             raise LoiCauHinhError("gioi_han_popularity co min lon hon max.")
         self._ket_qua: pd.DataFrame | None = None
@@ -214,10 +215,10 @@ class BoLamSachSpotify:
         """Kiem tra bang khong rong, du cot loi va khong co cot loi toan NaN."""
         if df is None or df.empty:
             raise LoiDuLieuSpotify("Bang du lieu dang rong, khong the lam sach.")
-        thieu_cot = [cot for cot in self.COT_LOI if cot not in df.columns]
+        thieu_cot = [cot for cot in self._cot_loi if cot not in df.columns]
         if thieu_cot:
             raise ThieuCotError(f"Bang du lieu thieu cot bat buoc: {thieu_cot}")
-        for cot in self.COT_LOI:
+        for cot in self._cot_loi:
             if df[cot].isna().all():
                 raise LoiDuLieuSpotify(f"Cot bat buoc '{cot}' toan gia tri thieu.")
 
@@ -242,7 +243,7 @@ class BoLamSachSpotify:
 
         # Buoc 2: Loai cac dong thieu cot loi hoac ngay khong doc duoc
         so_truoc = len(ket_qua)
-        ket_qua = self.loai_dong_thieu(ket_qua, [*self.COT_LOI, self.COT_NAM])
+        ket_qua = self.loai_dong_thieu(ket_qua, [*self._cot_loi, self.COT_NAM])
         dem["thieu_hoac_sai_kieu"] = self._ghi_buoc(
             "loai dong thieu cot loi hoac ngay/so khong doc duoc", so_truoc, len(ket_qua)
         )
@@ -315,7 +316,7 @@ class BoLamSachSpotify:
 
     def _dem_thieu(self, df: pd.DataFrame) -> int:
         """Dem so o thieu o cac cot loi dang co mat trong bang."""
-        cot = [c for c in self.COT_LOI if c in df.columns]
+        cot = [c for c in self._cot_loi if c in df.columns]
         return int(df[cot].isna().sum().sum()) if cot else 0
 
     def _dem_kieu_sai(self, df: pd.DataFrame) -> int:
