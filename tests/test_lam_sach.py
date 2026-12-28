@@ -233,6 +233,13 @@ def test_lam_sach_doi_cau_hinh_thi_ket_qua_doi_theo() -> None:
     kq_moi = BoLamSachSpotify(cau_hinh_moi).lam_sach(df)
     assert kq_cu.loc[kq_cu["id"] == "t10", "the_loai_chinh"].iloc[0] == "Khac"
     assert kq_moi.loc[kq_moi["id"] == "t10", "the_loai_chinh"].iloc[0] == "Latin"
+    trung = pd.DataFrame({
+        "id": ["a", "b"], "name": ["X", "X"],
+        "release_date": ["2000", "2001"],
+        "popularity": [10, 20], "duration_ms": [1000, 1000],
+    })
+    cau_hinh_trung = {**CAU_HINH, "khoa_trung_noi_dung": ["name", "duration_ms"]}
+    assert BoLamSachSpotify(cau_hinh_trung).lam_sach(trung)["id"].tolist() == ["a"]
 
 
 def test_lam_sach_ham_vo_mong_giong_lop(
