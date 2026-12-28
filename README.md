@@ -41,6 +41,13 @@ Trong giai đoạn **1970–2020**, nhóm thể loại âm nhạc nào đạt đ
 
 Thực hiện mọi bước dưới đây **tại thư mục gốc của kho mã** (thư mục chứa `chay.py`). Cần Python **3.12 trở lên**.
 
+**Bước 0. Lấy mã nguồn và dữ liệu thô về máy**
+
+```bash
+git lfs install
+git clone [https://github.com/nhom21-spotify-kdl/nhom21_spotify_the_loai.git](https://github.com/nhom21-spotify-kdl/nhom21_spotify_the_loai.git)
+cd nhom21_spotify_the_loai
+
 **Bước 1. Tạo và kích hoạt môi trường ảo**
 
 ```bash
@@ -95,7 +102,7 @@ Kiểm thử chạy trên các tệp mẫu nhỏ trong `tests/du_lieu_mau/`.
 python chay.py --giai-doan tat-ca --cau-hinh cau_hinh.yaml
 ```
 
-Kết quả mong đợi: màn hình in lần lượt bốn dòng rồi thoát với mã `0` (khoảng 30–40 giây, dưới 5 phút; cần khoảng 2 GB RAM trống):
+Kết quả mong đợi: màn hình in lần lượt bốn dòng rồi thoát với mã `0` (khoảng 1 phút, dưới 5 phút; cần khoảng 2 GB RAM trống):
 
 ```text
 [xong] nap
