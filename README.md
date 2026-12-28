@@ -45,8 +45,9 @@ Thực hiện mọi bước dưới đây **tại thư mục gốc của kho mã
 
 ```bash
 git lfs install
-git clone [https://github.com/nhom21-spotify-kdl/nhom21_spotify_the_loai.git](https://github.com/nhom21-spotify-kdl/nhom21_spotify_the_loai.git)
+git clone https://github.com/nhom21-spotify-kdl/nhom21_spotify_the_loai.git
 cd nhom21_spotify_the_loai
+```
 
 **Bước 1. Tạo và kích hoạt môi trường ảo**
 
